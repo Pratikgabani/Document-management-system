@@ -72,4 +72,33 @@ describe('DashboardPageComponent', () => {
 
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('Database unavailable');
   });
+
+  it('renders Category Distribution breakdown rows cleanly without the segmented summary bar', () => {
+    const fixture = TestBed.createComponent(DashboardPageComponent);
+    fixture.detectChanges();
+
+    httpMock.expectOne(`${environment.apiBaseUrl}/dashboard/stats`).flush({
+      success: true,
+      data: {
+        totalDocuments: 10,
+        documentsThisMonth: 4,
+        totalCategories: 4,
+        totalStorageUsed: 4096,
+        recentlyUploadedDocuments: [],
+        categoryDistribution: [
+          { _id: 'c1', name: 'Contracts', count: 4, totalSize: 1024 },
+          { _id: 'c2', name: 'Finance', count: 3, totalSize: 1024 },
+          { _id: 'c3', name: 'Operations', count: 2, totalSize: 1024 },
+          { _id: 'c4', name: 'HR', count: 1, totalSize: 1024 },
+        ],
+      },
+    });
+    fixture.detectChanges();
+
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelector('[aria-label="Category share distribution bar"]')).toBeNull();
+    expect(root.textContent).toContain('Category Distribution');
+    expect(root.textContent).toContain('Contracts');
+    expect(root.textContent).toContain('40%');
+  });
 });

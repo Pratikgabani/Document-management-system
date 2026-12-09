@@ -123,5 +123,11 @@ describe('AppLayoutComponent (Role-Based Navigation)', () => {
     expect(themeService.isDark()).toBe(false);
     expect(document.documentElement.classList.contains('dark')).toBe(false);
     expect(lightBtn?.getAttribute('aria-pressed')).toBe('true');
+
+    // Breadcrumbs & "/" shortcut support
+    const breadcrumb = root.querySelector('header nav[aria-label="Breadcrumb"]');
+    expect(breadcrumb).toBeTruthy();
+    const searchInput = root.querySelector('header input[type="search"]') as HTMLInputElement | null;
+    expect(searchInput).toBeTruthy();
   });
 });

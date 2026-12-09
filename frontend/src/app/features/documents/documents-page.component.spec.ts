@@ -127,5 +127,20 @@ describe('DocumentsPageComponent (Ownership & Uploader Display)', () => {
     const cmp = fixture.componentInstance;
     expect(cmp.canDelete(sampleDocs[0])).toBe(true);
     expect(cmp.canDelete(sampleDocs[1])).toBe(true);
+
+    // Test row action dropdown menu open and Escape close
+    const root = fixture.nativeElement as HTMLElement;
+    const moreBtn = root.querySelector('button[aria-label="More document actions"]') as HTMLButtonElement | null;
+    expect(moreBtn).toBeTruthy();
+    moreBtn?.click();
+    fixture.detectChanges();
+
+    expect(cmp.openMenuId()).toBe('d1');
+    expect(root.textContent).toContain('Copy Checksum');
+    expect(root.textContent).toContain('Delete Document');
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    fixture.detectChanges();
+    expect(cmp.openMenuId()).toBeNull();
   });
 });

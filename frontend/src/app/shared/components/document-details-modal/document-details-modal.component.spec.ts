@@ -1,6 +1,6 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { Component } from '@angular/core';
+import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
 import { environment } from '../../../../environments/environment';
@@ -10,11 +10,20 @@ import { DocumentDetailsModalComponent } from './document-details-modal.componen
 @Component({
   standalone: true,
   imports: [DocumentDetailsModalComponent],
-  template: `<app-document-details-modal [document]="doc" [startExpanded]="expanded" />`,
+  template: `<app-document-details-modal [document]="doc" [startExpanded]="expanded" [canDelete]="allowDelete()" (deleteRequested)="onDelete($event)" (closed)="onClosed()" />`,
 })
 class TestHostComponent {
   doc: DocumentItem | null = null;
   expanded = false;
+  allowDelete = signal(false);
+  deletedCount = 0;
+  closedCount = 0;
+  onDelete(_doc: DocumentItem): void {
+    this.deletedCount++;
+  }
+  onClosed(): void {
+    this.closedCount++;
+  }
 }
 
 describe('DocumentDetailsModalComponent', () => {
@@ -177,5 +186,47 @@ describe('DocumentDetailsModalComponent', () => {
     const text = (fixture.nativeElement as HTMLElement).textContent || '';
     expect(text).toContain('In-browser preview unavailable for DOCX');
     expect(text).toContain('Download DOCX');
+  });
+
+  it('shows permission-aware Delete button only when canDelete is true and closes on Escape', () => {
+    const fixture = TestBed.createComponent(TestHostComponent);
+    fixture.componentInstance.doc = docxDoc;
+    fixture.componentInstance.allowDelete.set(false);
+    fixture.detectChanges();
+
+    httpMock
+      .expectOne(`${environment.apiBaseUrl}/documents/doc-docx-1/preview?format=json`)
+      .flush({
+        success: true,
+        data: {
+          documentId: 'doc-docx-1',
+          name: 'Test Word',
+          originalFileName: 'notes.docx',
+          fileType: 'DOCX',
+          mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+          fileSize: 1024,
+          previewable: false,
+          previewMode: 'unsupported',
+          previewUrl: null,
+          expiresAt: null,
+        },
+      });
+    fixture.detectChanges();
+
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.textContent).not.toContain('Delete');
+
+    fixture.componentInstance.allowDelete.set(true);
+    fixture.detectChanges();
+
+    const deleteBtn = Array.from(root.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Delete')
+    );
+    expect(deleteBtn).toBeTruthy();
+    deleteBtn?.click();
+    expect(fixture.componentInstance.deletedCount).toBe(1);
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    expect(fixture.componentInstance.closedCount).toBe(1);
   });
 });

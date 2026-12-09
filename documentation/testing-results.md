@@ -130,3 +130,27 @@ npx ng test --watch=false
 | `src/app/shared/components/app-layout/app-layout.component.spec.ts` | Sidebar theme toggle & footer lock | Segmented Light/Dark toggle renders inside fixed sidebar footer (`mt-auto shrink-0`, `lg:sticky lg:h-screen`) and switches root theme state | `3` tests passed (`348ms`) | **PASS** |
 | `src/app/features/auth/login-page.component.spec.ts` & `register-page.component.spec.ts` | Auth page toggles | Compact Sun/Moon toggle switches between Dark and Light modes and persists `dms_theme` | `3` tests passed each (`263ms` / `345ms`) | **PASS** |
 | Live Chrome DevTools DOM check for Dark Mode across `http://localhost:4200` | Chrome MCP (`list_pages`) | Inspect rendered Light/Dark contrast, bounding rects, reload FOUC prevention, and mobile viewport live | **Blocked**: `Could not find DevToolsActivePort for chrome at C:\Users\GABANI\AppData\Local\Google\Chrome\User Data\DevToolsActivePort` | **Blocked (Remote Debugging Off)** |
+
+---
+
+## 6. SaaS UI/UX Redesign & Regression Verification
+
+**Commands Executed**:
+```powershell
+cd d:\Document-management-system\frontend
+npx ng build
+npx ng test --watch=false
+```
+
+- **Production Build**: **PASS** — `486.08 kB` initial bundle (`92.66 kB` transfer, `styles` `54.39 kB`, all lazy chunks generated in `8.288s`), `0` errors.
+- **Vitest Suite**: **PASS** — `15` test files, `38` tests passed (`Duration: 35.11s`), including removal verification of the Category Distribution summary bar in `dashboard-page.component.spec.ts` (`3` tests passed, `440ms`).
+- **Backend & Secrets Check**: `git status --short backend` clean (zero backend changes); secret scan across `frontend/src` & `frontend/dist` returned `0` matches.
+
+| Test / Check | Context | Expected Result | Observed Result | Status |
+|---|---|---|---|---|
+| `src/app/shared/components/file-type-icon/file-type-icon.component.spec.ts` | `FileTypeIconComponent` | Maps `PDF`, `XLSX`, `PNG` to semantic format icons & Light/Dark styles | `1` test passed (`160ms`) | **PASS** |
+| `src/app/shared/components/document-details-modal/document-details-modal.component.spec.ts` | Details & Preview modal (`PDF`/`JPEG`/`DOCX`, `canDelete`, `Escape`) | Preserves stable PDF `ObjectURL` preview, image zoom `100% -> 125%`, Office unsupported card, permission-gated `Delete`, and `Escape` closing | `4` tests passed (`456ms`) | **PASS** |
+| `src/app/features/documents/documents-page.component.spec.ts` | Document Library table & row dropdown menu | Ownership-restricted delete permissions, uploader metadata, `More actions` dropdown (`Copy Checksum` / `Delete Document`) & `Escape` dismissal | `2` tests passed (`453ms`) | **PASS** |
+| `src/app/shared/components/app-layout/app-layout.component.spec.ts` | Sidebar footer, theme switch, header breadcrumbs & search | Admin/User navigation visibility, `mt-auto shrink-0` footer placement, theme toggle, breadcrumbs, and quick search input | `3` tests passed (`492ms`) | **PASS** |
+| Remaining Frontend Vitest Suites (`auth.service`, `auth.interceptor`, `auth.guard`, `theme.service`, `login`, `register`, `dashboard`, `upload`, `categories`, `users`, `app`) | Regression check | All existing functional flows & validation assertions remain green | `11` remaining files (`27` tests) passed | **PASS** |
+| Live Chrome DevTools verification of redesigned UI across `http://localhost:4200` | Chrome MCP (`list_pages`) | Inspect Light/Dark desktop (`1440x900`) & mobile (`390x844`) views, bounding rects, and zero horizontal overflow | **Blocked**: `Could not find DevToolsActivePort for chrome at C:\Users\GABANI\AppData\Local\Google\Chrome\User Data\DevToolsActivePort` | **Blocked (Remote Debugging Off)** |

@@ -11,14 +11,14 @@ import { ThemeService } from '../../../core/services/theme.service';
       <div
         role="group"
         aria-label="Color theme"
-        class="grid grid-cols-2 gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-1"
+        class="grid grid-cols-2 gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-0.5"
       >
         <button
           type="button"
           (click)="themeService.setTheme('light')"
           [attr.aria-pressed]="!themeService.isDark()"
           aria-label="Light mode"
-          class="flex items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+          class="flex items-center justify-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
           [class]="
             !themeService.isDark()
               ? 'bg-[var(--bg-surface)] text-slate-900 shadow-xs ring-1 ring-slate-200/80'
@@ -27,7 +27,7 @@ import { ThemeService } from '../../../core/services/theme.service';
         >
           <svg
             lucideSun
-            [size]="14"
+            [size]="13"
             [class]="!themeService.isDark() ? 'text-amber-500' : 'text-current'"
           ></svg>
           <span>Light</span>
@@ -38,7 +38,7 @@ import { ThemeService } from '../../../core/services/theme.service';
           (click)="themeService.setTheme('dark')"
           [attr.aria-pressed]="themeService.isDark()"
           aria-label="Dark mode"
-          class="flex items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+          class="flex items-center justify-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
           [class]="
             themeService.isDark()
               ? 'bg-[var(--bg-surface-elevated)] text-slate-100 shadow-xs ring-1 ring-slate-700'
@@ -47,7 +47,7 @@ import { ThemeService } from '../../../core/services/theme.service';
         >
           <svg
             lucideMoon
-            [size]="14"
+            [size]="13"
             [class]="themeService.isDark() ? 'text-blue-400' : 'text-current'"
           ></svg>
           <span>Dark</span>
@@ -57,7 +57,7 @@ import { ThemeService } from '../../../core/services/theme.service';
       <div
         role="group"
         aria-label="Color theme"
-        class="inline-flex items-center gap-0.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1 shadow-xs"
+        class="inline-flex items-center gap-0.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-0.5 shadow-xs"
       >
         <button
           type="button"
@@ -65,14 +65,14 @@ import { ThemeService } from '../../../core/services/theme.service';
           [attr.aria-pressed]="!themeService.isDark()"
           aria-label="Switch to Light mode"
           title="Light mode"
-          class="inline-flex h-8 w-8 items-center justify-center rounded-lg transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+          class="inline-flex h-7 w-7 items-center justify-center rounded-md transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
           [class]="
             !themeService.isDark()
               ? 'bg-slate-100 text-amber-500 shadow-xs'
               : 'text-slate-400 hover:bg-slate-800 hover:text-slate-200'
           "
         >
-          <svg lucideSun [size]="15"></svg>
+          <svg lucideSun [size]="14"></svg>
           <span class="sr-only">Light mode</span>
         </button>
 
@@ -82,14 +82,14 @@ import { ThemeService } from '../../../core/services/theme.service';
           [attr.aria-pressed]="themeService.isDark()"
           aria-label="Switch to Dark mode"
           title="Dark mode"
-          class="inline-flex h-8 w-8 items-center justify-center rounded-lg transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+          class="inline-flex h-7 w-7 items-center justify-center rounded-md transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
           [class]="
             themeService.isDark()
               ? 'bg-slate-800 text-blue-400 shadow-xs ring-1 ring-slate-700'
               : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800'
           "
         >
-          <svg lucideMoon [size]="15"></svg>
+          <svg lucideMoon [size]="14"></svg>
           <span class="sr-only">Dark mode</span>
         </button>
       </div>

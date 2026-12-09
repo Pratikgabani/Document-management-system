@@ -42,6 +42,16 @@ export const extractApiErrorMessage = (err: unknown, fallback = 'Something went 
   return fallback;
 };
 
+export const getInitials = (name?: string | null): string => {
+  const cleaned = (name || '').trim();
+  if (!cleaned) return 'U';
+  const parts = cleaned.split(/\s+/).filter(Boolean);
+  if (parts.length === 1) {
+    return parts[0].slice(0, 2).toUpperCase();
+  }
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+};
+
 export const getFileBadgeStyle = (
   fileType: string
 ): { bg: string; text: string; border: string } => {
