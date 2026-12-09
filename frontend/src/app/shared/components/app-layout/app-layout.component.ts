@@ -52,11 +52,11 @@ import { ToastService } from '../../../core/services/toast.service';
 
       <!-- Sidebar -->
       <aside
-        class="fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-slate-200 bg-white transition-transform duration-200 lg:static lg:translate-x-0"
+        class="fixed inset-y-0 left-0 z-40 flex h-dvh w-64 shrink-0 flex-col border-r border-slate-200 bg-white transition-transform duration-200 lg:sticky lg:top-0 lg:h-screen lg:translate-x-0"
         [class.-translate-x-full]="!mobileMenuOpen()"
         [class.translate-x-0]="mobileMenuOpen()"
       >
-        <div class="flex h-16 items-center justify-between border-b border-slate-200 px-5">
+        <div class="flex h-16 shrink-0 items-center justify-between border-b border-slate-200 px-5">
           <a routerLink="/dashboard" class="flex items-center gap-2.5">
             <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-600 text-white shadow-xs">
               <svg lucideFileText [size]="18"></svg>
@@ -76,7 +76,7 @@ import { ToastService } from '../../../core/services/toast.service';
           </button>
         </div>
 
-        <nav class="flex-1 space-y-1 overflow-y-auto px-3 py-4">
+        <nav class="flex-1 min-h-0 space-y-1 overflow-y-auto px-3 py-4">
           <p class="px-3 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
             Workspace
           </p>
@@ -142,7 +142,7 @@ import { ToastService } from '../../../core/services/toast.service';
 
         <!-- Authenticated User Card -->
         @if (authService.currentUser(); as user) {
-          <div class="border-t border-slate-200 p-4">
+          <div class="mt-auto shrink-0 border-t border-slate-200 p-4">
             <div class="flex items-center gap-3 rounded-xl bg-slate-50 p-3 border border-slate-200/70">
               <div
                 class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-bold"

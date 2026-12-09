@@ -92,8 +92,20 @@ node C:\Users\GABANI\.gemini\antigravity\brain\23ad4c37-6574-4e29-875b-0d3e58b6f
 
 ---
 
-## 4. Unresolved / Blocked Verification Item
+## 4. Live Chrome Browser DOM & Network Walkthrough (Chrome DevTools)
 
-| Test Area | Status | Reason / Details |
-|---|---|---|
-| Live Interactive Chrome DOM & Visual Responsive Walkthrough | **Blocked (Not Executed)** | Automated Chrome DevTools connection failed: `DevToolsActivePort` not found at `C:\Users\GABANI\AppData\Local\Google\Chrome\User Data\DevToolsActivePort` because Chrome remote debugging was not enabled. Layout responsiveness and UI flows are verified via Angular Vitest tests and live HTTP/CORS integration against `:4200` and `:5000`, while visual Chrome walkthrough requires manual browser inspection or enabling `chrome://inspect/#remote-debugging`. |
+Executed against live `http://localhost:4200` (Angular) and `http://localhost:5000` (Express + MongoDB Atlas + Cloudinary).
+
+| Flow / Check | Role Used | Expected Result | Observed Chrome DOM & Network Result | Status |
+|---|---|---|---|---|
+| Unauthenticated redirects & cookies | Logged out | Navigating to `/dashboard` or `/categories` redirects to `/login` cleanly; no `Authorization` header sent | `GET /api/auth/me [401]`, redirected to `/login` with zero redirect loops; network requests used `Cookie` only | **PASS** |
+| Registration & form validation | Public -> `user` | Invalid inputs render errors; valid submit sets `HttpOnly` cookie (no JWT in JSON), redirects to `/dashboard`, hides Admin nav links | Validation messages rendered; `POST /api/auth/register [201]` set `HttpOnly` cookie; sidebar showed `QA Chrome User` (`USER`) with Workspace links only | **PASS** |
+| Admin route guard in browser | `user` | Navigating directly to `/categories` redirects to `/dashboard` with Access Denied toast | Redirected to `/dashboard` and rendered `"Access Denied"` toast | **PASS** |
+| Session refresh persistence (`F5`) | `user` | Reloading `/documents` keeps session authenticated via `/api/auth/me` | `GET /api/auth/me [304]` with `Cookie: dms_token=...`; stayed on `/documents` | **PASS** |
+| Live PDF & JPEG inline preview + zoom | `user` | Existing PDF renders in `<iframe>` with `blob:` URL; existing JPEG renders in `<img>` and Zoom In updates `100%` -> `125%` | `GET .../preview?format=json [200]`, `GET .../preview?pt=... [200]`; PDF rendered in Chrome PDF viewer (`1 / 6`, `100%`); JPEG scaled cleanly to `125%` | **PASS** |
+| Document ownership UI & details | `user` vs `admin` | Regular user sees no Delete button on existing Admin docs; Admin sees Delete buttons on all docs; Details modal displays metadata | Verified absence of Delete button for `QA Chrome User` and presence for `QA Chrome Admin`; metadata fields verified | **PASS** |
+| Search, format filter & upload validation | `user` | Search and `PDF` format filter narrow list via API; empty `/upload` submit renders validation errors; `Uploaded By` reflects logged-in user | Verified `GET /api/documents?search=... [200]`, `?fileType=PDF [200]`, `/upload` identity & validation messages | **PASS** |
+| Logout, Admin Category CRUD & User deactivation | `admin` -> `user` | Sign out clears session; Admin creates/deletes category & deactivates user (`Deactivated`); disabled user rejected on login (`403`) | `POST /api/categories [201]`, `DELETE [200]`, `PATCH /api/users/:id/status [200]`, deactivated login `POST /api/auth/login [403]` with inline error message | **PASS** |
+| Responsive mobile layout (`390x844`) | `admin` | Mobile menu drawer opens/closes cleanly and `/documents` switches to mobile card view without horizontal overflow | Confirmed visually via screenshots (`Open menu` / `Close sidebar` drawer and mobile document cards) | **PASS** |
+| Console & network error check | All | Zero unexpected JS/CORS/5xx errors | `0` unexpected JS/CORS/5xx errors (only expected `401` on logged-out `/me` & `403` on deactivated user login test) | **PASS** |
+| Live Chrome upload via `upload_file` & `evaluate_script` JS inspection | `user` | Upload `qa-sample.pdf`/`.jpg`/`.docx` inside Chrome and inspect `window.localStorage` via JS | **Blocked by MCP tool permissions**: `chrome_devtools:upload_file` returned `Access denied ... not within any of the configured workspace roots`, and `chrome_devtools:evaluate_script` returned `Permission denied for mcp`. *(Upload/preview/delete of PDF/JPG/DOCX/XLSX and `localStorage` absence are covered by `test-preview-and-resources.js` and `auth.service.spec.ts`.)* | **Blocked (Tool)** |

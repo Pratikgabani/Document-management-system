@@ -73,5 +73,18 @@ describe('AppLayoutComponent (Role-Based Navigation)', () => {
     expect(text).toContain('Admin Boss');
     expect(text).toContain('Categories');
     expect(text).toContain('User Management');
+
+    const root = fixture.nativeElement as HTMLElement;
+    const aside = root.querySelector('aside');
+    const nav = root.querySelector('aside nav');
+    const footer = root.querySelector('aside > div:last-child');
+    expect(aside?.className).toContain('lg:sticky');
+    expect(aside?.className).toContain('lg:h-screen');
+    expect(aside?.className).toContain('flex-col');
+    expect(nav?.className).toContain('flex-1');
+    expect(nav?.className).toContain('min-h-0');
+    expect(nav?.className).toContain('overflow-y-auto');
+    expect(footer?.className).toContain('mt-auto');
+    expect(footer?.className).toContain('shrink-0');
   });
 });
