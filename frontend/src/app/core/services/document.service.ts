@@ -1,0 +1,51 @@
+import { HttpClient, HttpEvent, HttpParams, HttpRequest } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+import { Observable, map } from 'rxjs';
+import { environment } from '../../../environments/environment';
+import { ApiResponse, PaginatedApiResponse } from '../models/api.model';
+import { DocumentItem, DocumentQueryParams } from '../models/document.model';
+
+@Injectable({ providedIn: 'root' })
+export class DocumentService {
+  private readonly http = inject(HttpClient);
+  private readonly apiUrl = `${environment.apiBaseUrl}/documents`;
+
+  uploadDocument(formData: FormData): Observable<HttpEvent<ApiResponse<DocumentItem>>> {
+    const req = new HttpRequest('POST', this.apiUrl, formData, {
+      reportProgress: true,
+    });
+    return this.http.request<ApiResponse<DocumentItem>>(req);
+  }
+
+  getDocuments(query: DocumentQueryParams = {}): Observable<PaginatedApiResponse<DocumentItem>> {
+    let params = new HttpParams();
+    if (query.search?.trim()) params = params.set('search', query.search.trim());
+    if (query.category) params = params.set('category', query.category);
+    if (query.sortBy) params = params.set('sortBy', query.sortBy);
+    if (query.order) params = params.set('order', query.order);
+    if (query.page) params = params.set('page', String(query.page));
+    if (query.limit) params = params.set('limit', String(query.limit));
+
+    return this.http.get<PaginatedApiResponse<DocumentItem>>(this.apiUrl, { params });
+  }
+
+  getDocumentById(id: string): Observable<DocumentItem> {
+    return this.http
+      .get<ApiResponse<DocumentItem>>(`${this.apiUrl}/${id}`)
+      .pipe(map((res) => res.data));
+  }
+
+  downloadDocument(id: string): Observable<Blob> {
+    return this.http.get(`${this.apiUrl}/${id}/download`, { responseType: 'blob' });
+  }
+
+  previewDocument(id: string): Observable<Blob> {
+    return this.http.get(`${this.apiUrl}/${id}/preview`, { responseType: 'blob' });
+  }
+
+  deleteDocument(id: string): Observable<{ deletedId: string; name: string }> {
+    return this.http
+      .delete<ApiResponse<{ deletedId: string; name: string }>>(`${this.apiUrl}/${id}`)
+      .pipe(map((res) => res.data));
+  }
+}

@@ -1,0 +1,24 @@
+# Environment files
+.env
+.env.*
+!.env.example
+
+# Dependencies
+node_modules/
+
+# Angular
+frontend/dist/
+frontend/.angular/
+frontend/tmp/
+
+# Temporary uploads & logs
+backend/uploads/
+backend/tmp/
+*.log
+npm-debug.log*
+
+# OS & Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

@@ -1,0 +1,283 @@
+import { Component, OnInit, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import {
+  LucideCalendar,
+  LucideEye,
+  LucideFiles,
+  LucideFileText,
+  LucideFolder,
+  LucideHardDrive,
+  LucideRefreshCw,
+  LucideUpload,
+} from '@lucide/angular';
+import { DashboardStats } from '../../core/models/dashboard.model';
+import { DocumentItem } from '../../core/models/document.model';
+import { AuthService } from '../../core/services/auth.service';
+import { DashboardService } from '../../core/services/dashboard.service';
+import { DocumentDetailsModalComponent } from '../../shared/components/document-details-modal/document-details-modal.component';
+import { FileTypeBadgeComponent } from '../../shared/components/file-type-badge/file-type-badge.component';
+import { extractApiErrorMessage, formatBytes, formatDate } from '../../shared/utils/formatters';
+
+@Component({
+  selector: 'app-dashboard-page',
+  standalone: true,
+  imports: [
+    RouterLink,
+    FileTypeBadgeComponent,
+    DocumentDetailsModalComponent,
+    LucideFiles,
+    LucideCalendar,
+    LucideFolder,
+    LucideHardDrive,
+    LucideUpload,
+    LucideRefreshCw,
+    LucideEye,
+    LucideFileText,
+  ],
+  template: `
+    <div class="space-y-6">
+      <!-- Welcome Banner -->
+      <div class="flex flex-col justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 sm:flex-row sm:items-center sm:p-6">
+        <div>
+          <h2 class="text-xl font-bold tracking-tight text-slate-900">
+            Welcome back, {{ authService.currentUser()?.name || 'User' }}
+          </h2>
+          <p class="mt-1 text-sm text-slate-500">
+            Real-time overview of your organization's cloud document repository.
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5">
+          <a
+            routerLink="/documents"
+            class="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+          >
+            <svg lucideFiles [size]="16"></svg>
+            <span>View All Documents</span>
+          </a>
+          <a
+            routerLink="/upload"
+            class="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-sm font-medium text-white shadow-xs hover:bg-blue-700"
+          >
+            <svg lucideUpload [size]="16"></svg>
+            <span>Quick Upload</span>
+          </a>
+        </div>
+      </div>
+
+      @if (loading()) {
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          @for (item of [1, 2, 3, 4]; track item) {
+            <div class="h-28 animate-pulse rounded-2xl border border-slate-200 bg-white p-5"></div>
+          }
+        </div>
+      } @else if (error()) {
+        <div class="flex flex-col items-center justify-center rounded-2xl border border-rose-200 bg-white p-10 text-center">
+          <p class="text-sm font-semibold text-rose-700">{{ error() }}</p>
+          <button
+            type="button"
+            (click)="loadStats()"
+            class="mt-4 inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800"
+          >
+            <svg lucideRefreshCw [size]="15"></svg>
+            Retry
+          </button>
+        </div>
+      } @else if (stats(); as data) {
+        <!-- 4 Statistic Cards -->
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <div class="rounded-2xl border border-slate-200 bg-white p-5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                Total Documents
+              </span>
+              <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
+                <svg lucideFiles [size]="18"></svg>
+              </div>
+            </div>
+            <p class="mt-3 text-2xl font-bold text-slate-900">{{ data.totalDocuments }}</p>
+            <p class="mt-1 text-xs text-slate-500">Stored securely in Cloudinary</p>
+          </div>
+
+          <div class="rounded-2xl border border-slate-200 bg-white p-5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                Uploaded This Month
+              </span>
+              <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
+                <svg lucideCalendar [size]="18"></svg>
+              </div>
+            </div>
+            <p class="mt-3 text-2xl font-bold text-slate-900">{{ data.documentsThisMonth }}</p>
+            <p class="mt-1 text-xs text-slate-500">Current calendar month</p>
+          </div>
+
+          <div class="rounded-2xl border border-slate-200 bg-white p-5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                Total Categories
+              </span>
+              <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
+                <svg lucideFolder [size]="18"></svg>
+              </div>
+            </div>
+            <p class="mt-3 text-2xl font-bold text-slate-900">{{ data.totalCategories }}</p>
+            <p class="mt-1 text-xs text-slate-500">Active document classifications</p>
+          </div>
+
+          <div class="rounded-2xl border border-slate-200 bg-white p-5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                Total Storage Used
+              </span>
+              <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
+                <svg lucideHardDrive [size]="18"></svg>
+              </div>
+            </div>
+            <p class="mt-3 text-2xl font-bold text-slate-900">{{ formatBytes(data.totalStorageUsed) }}</p>
+            <p class="mt-1 text-xs text-slate-500">Cumulative file size</p>
+          </div>
+        </div>
+
+        <!-- Recent Documents + Category Distribution -->
+        <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
+          <!-- Recently Uploaded Documents -->
+          <div class="rounded-2xl border border-slate-200 bg-white lg:col-span-2">
+            <div class="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+              <div>
+                <h3 class="text-base font-semibold text-slate-900">Recently Uploaded Documents</h3>
+                <p class="text-xs text-slate-500">Latest files added to the repository</p>
+              </div>
+              <a routerLink="/documents" class="text-xs font-semibold text-blue-600 hover:text-blue-700">
+                View all
+              </a>
+            </div>
+
+            @if (data.recentlyUploadedDocuments.length === 0) {
+              <div class="flex flex-col items-center justify-center p-10 text-center">
+                <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-slate-100 text-slate-400">
+                  <svg lucideFileText [size]="22"></svg>
+                </div>
+                <p class="mt-3 text-sm font-medium text-slate-900">No documents uploaded yet</p>
+                <p class="mt-1 text-xs text-slate-500">Upload your first file to see recent activity here.</p>
+                <a
+                  routerLink="/upload"
+                  class="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-3.5 py-2 text-xs font-medium text-white hover:bg-blue-700"
+                >
+                  <svg lucideUpload [size]="14"></svg>
+                  Upload Document
+                </a>
+              </div>
+            } @else {
+              <div class="divide-y divide-slate-100">
+                @for (doc of data.recentlyUploadedDocuments; track doc._id) {
+                  <div class="flex items-center justify-between gap-4 px-5 py-3.5 hover:bg-slate-50/70">
+                    <div class="min-w-0 flex-1">
+                      <div class="flex items-center gap-2.5">
+                        <p class="truncate text-sm font-medium text-slate-900">{{ doc.name }}</p>
+                        <app-file-type-badge [fileType]="doc.fileType" />
+                      </div>
+                      <p class="mt-0.5 truncate text-xs text-slate-500">
+                        {{ doc.category?.name || 'Uncategorized' }} ·
+                        {{ doc.uploadedBy?.name || 'Unknown' }} ·
+                        {{ formatDate(doc.uploadedAt) }} ·
+                        {{ formatBytes(doc.fileSize) }}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      (click)="selectedDocument.set(doc)"
+                      class="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                    >
+                      <svg lucideEye [size]="14"></svg>
+                      Details
+                    </button>
+                  </div>
+                }
+              </div>
+            }
+          </div>
+
+          <!-- Category Distribution -->
+          <div class="rounded-2xl border border-slate-200 bg-white p-5">
+            <div class="flex items-center justify-between pb-4 border-b border-slate-100">
+              <div>
+                <h3 class="text-base font-semibold text-slate-900">Category Distribution</h3>
+                <p class="text-xs text-slate-500">Document count by category</p>
+              </div>
+              @if (authService.isAdmin()) {
+                <a routerLink="/categories" class="text-xs font-semibold text-blue-600 hover:text-blue-700">
+                  Manage
+                </a>
+              }
+            </div>
+
+            @if (data.categoryDistribution.length === 0) {
+              <p class="py-8 text-center text-sm text-slate-500">No categories configured.</p>
+            } @else {
+              <div class="mt-4 space-y-4">
+                @for (cat of data.categoryDistribution; track cat._id) {
+                  <div>
+                    <div class="flex items-center justify-between text-sm">
+                      <span class="font-medium text-slate-800">{{ cat.name }}</span>
+                      <span class="text-xs font-medium text-slate-500">
+                        {{ cat.count }} {{ cat.count === 1 ? 'doc' : 'docs' }} · {{ formatBytes(cat.totalSize) }}
+                      </span>
+                    </div>
+                    <div class="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-slate-100">
+                      <div
+                        class="h-full rounded-full bg-blue-600 transition-all duration-300"
+                        [style.width.%]="getPercentage(cat.count, data.totalDocuments)"
+                      ></div>
+                    </div>
+                  </div>
+                }
+              </div>
+            }
+          </div>
+        </div>
+      }
+    </div>
+
+    <app-document-details-modal
+      [document]="selectedDocument()"
+      (closed)="selectedDocument.set(null)"
+    />
+  `,
+})
+export class DashboardPageComponent implements OnInit {
+  readonly authService = inject(AuthService);
+  private readonly dashboardService = inject(DashboardService);
+
+  readonly loading = signal(true);
+  readonly error = signal<string | null>(null);
+  readonly stats = signal<DashboardStats | null>(null);
+  readonly selectedDocument = signal<DocumentItem | null>(null);
+
+  readonly formatBytes = formatBytes;
+  readonly formatDate = formatDate;
+
+  ngOnInit(): void {
+    this.loadStats();
+  }
+
+  loadStats(): void {
+    this.loading.set(true);
+    this.error.set(null);
+    this.dashboardService.getStats().subscribe({
+      next: (data) => {
+        this.stats.set(data);
+        this.loading.set(false);
+      },
+      error: (err) => {
+        this.loading.set(false);
+        this.error.set(extractApiErrorMessage(err, 'Failed to load dashboard statistics.'));
+      },
+    });
+  }
+
+  getPercentage(count: number, total: number): number {
+    if (!total || total <= 0) return 0;
+    return Math.round((count / total) * 100);
+  }
+}

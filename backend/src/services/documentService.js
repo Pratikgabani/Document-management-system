@@ -1,0 +1,317 @@
+const mongoose = require('mongoose');
+const Category = require('../models/Category');
+const Document = require('../models/Document');
+const User = require('../models/User');
+const ApiError = require('../utils/ApiError');
+const {
+  cleanupTempFile,
+  computeFileChecksum,
+  escapeRegex,
+  isPreviewableFile,
+  sanitizeOriginalFileName,
+  sanitizeText,
+  validateFileType,
+} = require('../utils/fileValidation');
+const {
+  deleteDocumentAsset,
+  fetchDocumentStream,
+  uploadDocumentAsset,
+} = require('./cloudinaryService');
+
+/**
+ * Strips internal Cloudinary storage identifiers before sending document data to clients.
+ */
+const toDocumentDTO = (doc) => {
+  const obj = typeof doc.toObject === 'function' ? doc.toObject() : doc;
+  return {
+    _id: obj._id,
+    name: obj.name,
+    originalFileName: obj.originalFileName,
+    fileType: obj.fileType,
+    mimeType: obj.mimeType,
+    fileSize: obj.fileSize,
+    category: obj.category
+      ? {
+          _id: obj.category._id || obj.category,
+          name: obj.category.name || undefined,
+        }
+      : null,
+    description: obj.description || '',
+    uploadedBy: obj.uploadedBy
+      ? {
+          _id: obj.uploadedBy._id || obj.uploadedBy,
+          name: obj.uploadedBy.name || 'Unknown User',
+          email: obj.uploadedBy.email || undefined,
+        }
+      : null,
+    uploadedAt: obj.uploadedAt,
+    checksum: obj.checksum,
+    previewable: isPreviewableFile(obj.originalFileName),
+  };
+};
+
+/**
+ * Handles the complete document upload workflow:
+ * validation -> SHA-256 checksum -> duplicate check -> Cloudinary upload -> MongoDB save -> temp cleanup.
+ */
+const createDocument = async ({ body, file, fileValidation, user }) => {
+  if (!file) {
+    throw new ApiError(400, 'Document file is required');
+  }
+  if (!user || !user._id) {
+    throw new ApiError(401, 'Authenticated user is required to upload documents');
+  }
+
+  let uploadedCloudinaryAsset = null;
+
+  try {
+    const cleanName = sanitizeText(body.name);
+    const cleanDescription = sanitizeText(body.description);
+    const categoryId = sanitizeText(body.category);
+
+    if (!cleanName) {
+      throw new ApiError(400, 'Document name is required');
+    }
+    if (!categoryId || !mongoose.Types.ObjectId.isValid(categoryId)) {
+      throw new ApiError(400, 'A valid category ID is required');
+    }
+
+    const category = await Category.findById(categoryId);
+    if (!category) {
+      throw new ApiError(404, 'Selected category does not exist');
+    }
+
+    const validation =
+      fileValidation || validateFileType(file.originalname, file.mimetype);
+    if (!validation.valid) {
+      throw new ApiError(400, validation.reason);
+    }
+
+    const checksum = await computeFileChecksum(file.path);
+
+    const existingDuplicate = await Document.findOne({ checksum }).select('_id name');
+    if (existingDuplicate) {
+      throw new ApiError(
+        409,
+        `Duplicate file detected: "${existingDuplicate.name}" has the exact same file content`
+      );
+    }
+
+    const originalFileName = sanitizeOriginalFileName(file.originalname);
+
+    uploadedCloudinaryAsset = await uploadDocumentAsset(file.path, {
+      extWithDot: validation.extWithDot,
+      originalFileName,
+    });
+
+    try {
+      const created = await Document.create({
+        name: cleanName,
+        originalFileName,
+        fileType: validation.extension,
+        mimeType: validation.mimeType,
+        fileSize: file.size,
+        category: category._id,
+        description: cleanDescription,
+        uploadedBy: user._id,
+        uploadedAt: new Date(),
+        checksum,
+        cloudinaryPublicId: uploadedCloudinaryAsset.cloudinaryPublicId,
+        cloudinaryAssetId: uploadedCloudinaryAsset.cloudinaryAssetId,
+        cloudinaryResourceType: uploadedCloudinaryAsset.cloudinaryResourceType,
+        cloudinaryDeliveryType: uploadedCloudinaryAsset.cloudinaryDeliveryType,
+        secureUrl: uploadedCloudinaryAsset.secureUrl,
+      });
+
+      const populated = await Document.findById(created._id)
+        .populate('category', 'name')
+        .populate('uploadedBy', 'name email');
+      return toDocumentDTO(populated);
+    } catch (dbErr) {
+      // Compensating cleanup: remove orphaned Cloudinary asset if MongoDB persistence fails
+      if (uploadedCloudinaryAsset) {
+        try {
+          await deleteDocumentAsset(uploadedCloudinaryAsset);
+        } catch (cleanupErr) {
+          console.error(
+            'Critical: Failed to rollback Cloudinary asset after DB insert failure:',
+            uploadedCloudinaryAsset.cloudinaryPublicId,
+            cleanupErr.message
+          );
+        }
+      }
+      throw dbErr;
+    }
+  } finally {
+    await cleanupTempFile(file.path);
+  }
+};
+
+/**
+ * Lists documents using MongoDB search, category filtering, sorting, and pagination.
+ */
+const listDocuments = async (queryParams) => {
+  const {
+    search = '',
+    category = '',
+    sortBy = 'uploadedAt',
+    order = 'desc',
+    page = '1',
+    limit = '10',
+  } = queryParams;
+
+  const filter = {};
+
+  const trimmedSearch = sanitizeText(search);
+  if (trimmedSearch) {
+    const regex = new RegExp(escapeRegex(trimmedSearch), 'i');
+    const matchingUsers = await User.find({
+      $or: [{ name: regex }, { email: regex }],
+    }).select('_id');
+    const matchingUserIds = matchingUsers.map((u) => u._id);
+
+    filter.$or = [
+      { name: regex },
+      { description: regex },
+      { originalFileName: regex },
+      ...(matchingUserIds.length > 0 ? [{ uploadedBy: { $in: matchingUserIds } }] : []),
+    ];
+  }
+
+  const trimmedCategory = sanitizeText(category);
+  if (trimmedCategory) {
+    if (!mongoose.Types.ObjectId.isValid(trimmedCategory)) {
+      throw new ApiError(400, 'Invalid category filter ID');
+    }
+    filter.category = new mongoose.Types.ObjectId(trimmedCategory);
+  }
+
+  const allowedSortFields = new Set(['uploadedAt', 'name', 'fileSize']);
+  const safeSortBy = allowedSortFields.has(sortBy) ? sortBy : 'uploadedAt';
+  const safeOrder = String(order).toLowerCase() === 'asc' ? 1 : -1;
+
+  const parsedPage = Math.max(1, parseInt(page, 10) || 1);
+  const parsedLimit = Math.min(100, Math.max(1, parseInt(limit, 10) || 10));
+  const skip = (parsedPage - 1) * parsedLimit;
+
+  const [documents, totalRecords] = await Promise.all([
+    Document.find(filter)
+      .populate('category', 'name')
+      .populate('uploadedBy', 'name email')
+      .sort({ [safeSortBy]: safeOrder, _id: safeOrder })
+      .skip(skip)
+      .limit(parsedLimit),
+    Document.countDocuments(filter),
+  ]);
+
+  const totalPages = Math.max(1, Math.ceil(totalRecords / parsedLimit));
+
+  return {
+    documents: documents.map(toDocumentDTO),
+    pagination: {
+      totalRecords,
+      totalPages,
+      currentPage: parsedPage,
+      limit: parsedLimit,
+      hasNextPage: parsedPage < totalPages,
+      hasPrevPage: parsedPage > 1,
+    },
+  };
+};
+
+/**
+ * Retrieves sanitized metadata for a single document.
+ */
+const getDocumentById = async (id) => {
+  if (!mongoose.Types.ObjectId.isValid(id)) {
+    throw new ApiError(400, 'Invalid document ID');
+  }
+
+  const doc = await Document.findById(id)
+    .populate('category', 'name')
+    .populate('uploadedBy', 'name email');
+  if (!doc) {
+    throw new ApiError(404, 'Document not found');
+  }
+
+  return toDocumentDTO(doc);
+};
+
+/**
+ * Fetches a secure stream from Cloudinary for download or inline preview.
+ */
+const getDocumentFileStream = async (id, { inline = false } = {}) => {
+  if (!mongoose.Types.ObjectId.isValid(id)) {
+    throw new ApiError(400, 'Invalid document ID');
+  }
+
+  const doc = await Document.findById(id);
+  if (!doc) {
+    throw new ApiError(404, 'Document not found');
+  }
+
+  if (inline && !isPreviewableFile(doc.originalFileName)) {
+    throw new ApiError(
+      400,
+      `Inline preview is not supported for ${doc.fileType} files. Please download the document instead.`
+    );
+  }
+
+  const { stream, contentLength } = await fetchDocumentStream({
+    cloudinaryPublicId: doc.cloudinaryPublicId,
+    cloudinaryResourceType: doc.cloudinaryResourceType,
+    cloudinaryDeliveryType: doc.cloudinaryDeliveryType,
+  });
+
+  return {
+    stream,
+    contentLength,
+    mimeType: doc.mimeType || 'application/octet-stream',
+    originalFileName: doc.originalFileName,
+    disposition: inline ? 'inline' : 'attachment',
+  };
+};
+
+/**
+ * Deletes a document's Cloudinary asset first, then removes the MongoDB record.
+ * Admins can delete any document; regular users can only delete their own documents.
+ */
+const deleteDocument = async (id, user) => {
+  if (!mongoose.Types.ObjectId.isValid(id)) {
+    throw new ApiError(400, 'Invalid document ID');
+  }
+
+  const doc = await Document.findById(id);
+  if (!doc) {
+    throw new ApiError(404, 'Document not found');
+  }
+
+  const isAdmin = user && user.role === 'admin';
+  const isOwner = user && doc.uploadedBy && doc.uploadedBy.toString() === user._id.toString();
+  if (!isAdmin && !isOwner) {
+    throw new ApiError(403, 'You are only authorized to delete documents you uploaded');
+  }
+
+  const cloudResult = await deleteDocumentAsset({
+    cloudinaryPublicId: doc.cloudinaryPublicId,
+    cloudinaryResourceType: doc.cloudinaryResourceType,
+    cloudinaryDeliveryType: doc.cloudinaryDeliveryType,
+  });
+
+  await Document.deleteOne({ _id: doc._id });
+
+  return {
+    deletedId: doc._id,
+    name: doc.name,
+    cloudStatus: cloudResult.status,
+  };
+};
+
+module.exports = {
+  toDocumentDTO,
+  createDocument,
+  listDocuments,
+  getDocumentById,
+  getDocumentFileStream,
+  deleteDocument,
+};
