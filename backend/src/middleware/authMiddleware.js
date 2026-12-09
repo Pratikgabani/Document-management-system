@@ -109,8 +109,54 @@ const authorizeRoles = (...allowedRoles) => (req, res, next) => {
   return next();
 };
 
+/**
+ * Allows either standard cookie/Bearer auth OR a short-lived document-bound preview token (?pt=).
+ * Never allows ?pt= on ?format=json metadata generation or non-GET routes.
+ */
+const authenticatePreview = async (req, res, next) => {
+  const previewToken = typeof req.query.pt === 'string' ? req.query.pt.trim() : '';
+  if (!previewToken || req.query.format === 'json') {
+    return authenticate(req, res, next);
+  }
+
+  try {
+    let decoded;
+    try {
+      decoded = jwt.verify(previewToken, getJwtSecret());
+    } catch (err) {
+      if (err.name === 'TokenExpiredError') {
+        throw new ApiError(401, 'Preview URL has expired. Please reload the preview.');
+      }
+      throw new ApiError(401, 'Invalid preview URL token.');
+    }
+
+    if (decoded.purpose !== 'document_preview') {
+      throw new ApiError(401, 'Invalid preview token purpose.');
+    }
+
+    if (decoded.docId !== req.params.id) {
+      throw new ApiError(403, 'Preview token is not authorized for this document.');
+    }
+
+    const user = await User.findById(decoded.sub);
+    if (!user) {
+      throw new ApiError(401, 'User account no longer exists.');
+    }
+    if (!user.isActive) {
+      throw new ApiError(403, 'Your account is deactivated. Contact an administrator.');
+    }
+
+    req.user = user;
+    req.authPayload = decoded;
+    return next();
+  } catch (err) {
+    return next(err);
+  }
+};
+
 module.exports = {
   authenticate,
+  authenticatePreview,
   authorize: authorizeRoles,
   authorizeRoles,
 };

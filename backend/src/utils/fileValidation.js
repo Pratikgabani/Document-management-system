@@ -16,6 +16,10 @@ const ALLOWED_MIME_TYPES_BY_EXTENSION = {
 };
 
 const PREVIEWABLE_EXTENSIONS = new Set(['.pdf', '.png', '.jpg', '.jpeg']);
+const IMAGE_RESOURCE_EXTENSIONS = new Set(['.pdf', '.png', '.jpg', '.jpeg']);
+
+const getCloudinaryResourceType = (extWithDot) =>
+  IMAGE_RESOURCE_EXTENSIONS.has(String(extWithDot || '').toLowerCase()) ? 'image' : 'raw';
 
 /**
  * Validates that both file extension and MIME type are permitted and match.
@@ -107,6 +111,7 @@ module.exports = {
   MAX_FILE_SIZE_BYTES,
   ALLOWED_MIME_TYPES_BY_EXTENSION,
   PREVIEWABLE_EXTENSIONS,
+  getCloudinaryResourceType,
   validateFileType,
   computeFileChecksum,
   cleanupTempFile,

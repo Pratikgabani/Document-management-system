@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 import {
   LucideCalendar,
   LucideEye,
+  LucideFileSearch,
   LucideFiles,
   LucideFileText,
   LucideFolder,
@@ -32,6 +33,7 @@ import { extractApiErrorMessage, formatBytes, formatDate } from '../../shared/ut
     LucideUpload,
     LucideRefreshCw,
     LucideEye,
+    LucideFileSearch,
     LucideFileText,
   ],
   template: `
@@ -184,14 +186,24 @@ import { extractApiErrorMessage, formatBytes, formatDate } from '../../shared/ut
                         {{ formatBytes(doc.fileSize) }}
                       </p>
                     </div>
-                    <button
-                      type="button"
-                      (click)="selectedDocument.set(doc)"
-                      class="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
-                    >
-                      <svg lucideEye [size]="14"></svg>
-                      Details
-                    </button>
+                    <div class="flex shrink-0 items-center gap-1.5">
+                      <button
+                        type="button"
+                        (click)="openDocument(doc, true)"
+                        class="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-blue-700 hover:bg-blue-50"
+                      >
+                        <svg lucideFileSearch [size]="14"></svg>
+                        Preview
+                      </button>
+                      <button
+                        type="button"
+                        (click)="openDocument(doc, false)"
+                        class="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                      >
+                        <svg lucideEye [size]="14"></svg>
+                        Details
+                      </button>
+                    </div>
                   </div>
                 }
               </div>
@@ -241,6 +253,7 @@ import { extractApiErrorMessage, formatBytes, formatDate } from '../../shared/ut
 
     <app-document-details-modal
       [document]="selectedDocument()"
+      [startExpanded]="expandPreviewModal()"
       (closed)="selectedDocument.set(null)"
     />
   `,
@@ -253,9 +266,15 @@ export class DashboardPageComponent implements OnInit {
   readonly error = signal<string | null>(null);
   readonly stats = signal<DashboardStats | null>(null);
   readonly selectedDocument = signal<DocumentItem | null>(null);
+  readonly expandPreviewModal = signal(false);
 
   readonly formatBytes = formatBytes;
   readonly formatDate = formatDate;
+
+  openDocument(doc: DocumentItem, expandPreview = false): void {
+    this.expandPreviewModal.set(expandPreview);
+    this.selectedDocument.set(doc);
+  }
 
   ngOnInit(): void {
     this.loadStats();

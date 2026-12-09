@@ -147,7 +147,10 @@ Uploads a file (`multipart/form-data`). Derives `uploadedBy` strictly from `req.
 - Allowed extensions & MIME types: `.pdf`, `.doc`, `.docx`, `.xls`, `.xlsx`, `.png`, `.jpg`, `.jpeg` (`415` otherwise).
 - Maximum file size: **10 MB** (`413` otherwise).
 - SHA-256 duplicate checksum rejection (`409`).
-- Uploads to Cloudinary (`resource_type: 'raw'`, `type: 'authenticated'`), saves metadata in MongoDB (rolling back Cloudinary asset on DB error), cleans up temp file, and returns sanitized document metadata with populated `category` and `uploadedBy` (`name`, `email`).
+- File-type-aware Cloudinary resource selection (`type: 'authenticated'`):
+  - `PDF`, `PNG`, `JPG`, `JPEG` -> uploaded with `resource_type: 'image'` (with automatic `'raw'` fallback if a PDF is encrypted/password-protected or rejected by PDF rasterization).
+  - `DOC`, `DOCX`, `XLS`, `XLSX` -> uploaded with `resource_type: 'raw'`.
+- Saves metadata (including `cloudinaryResourceType`, `cloudinaryDeliveryType`, and `cloudinaryFormat`) in MongoDB (rolling back Cloudinary asset on DB error), cleans up temp file, and returns sanitized document metadata with populated `category` and `uploadedBy` (`name`, `email`).
 
 ### `GET /api/documents`
 Lists documents with server-side search, filtering, sorting, and pagination.
@@ -168,7 +171,9 @@ Returns sanitized document metadata (`category` and `uploadedBy` populated).
 Streams the file securely from Cloudinary via short-lived signed download URL with `Content-Disposition: attachment` and stored MIME type.
 
 ### `GET /api/documents/:id/preview`
-Streams `PDF`, `PNG`, `JPG`, or `JPEG` inline (`400` for non-previewable Office files).
+Supports two authenticated modes:
+- **Metadata Mode (`?format=json`)**: Requires active user authentication (`HttpOnly` cookie or Bearer JWT). Returns previewability metadata and, for previewable formats (`PDF`, `PNG`, `JPG`, `JPEG`), a short-lived (120s) HMAC-signed `previewUrl` (`?pt=...`) bound strictly to `(documentId, userId)`. For unsupported Office formats (`DOC`, `DOCX`, `XLS`, `XLSX`), returns `{ previewable: false, previewMode: "unsupported", previewUrl: null, message }`.
+- **Stream Mode (default)**: Accepts either active user authentication or a valid, unexpired, document-bound `?pt=` token (`401` on expired/tampered token, `403` on wrong document ID or disabled user). Streams the file securely from Cloudinary with `Content-Disposition: inline` and stored MIME type (`400` for non-previewable Office files). Note: Both legacy `raw` PDFs/images and new `image`-type PDFs/images are supported cleanly.
 
 ### `DELETE /api/documents/:id`
 Allowed for `admin` (any document) or `user` (`doc.uploadedBy === req.user._id`; `403` otherwise). Deletes from Cloudinary first, then MongoDB.

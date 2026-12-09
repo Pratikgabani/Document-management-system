@@ -80,7 +80,28 @@ const streamDocument = (inline) => async (req, res, next) => {
 };
 
 const downloadDocument = streamDocument(false);
-const previewDocument = streamDocument(true);
+
+const previewDocument = async (req, res, next) => {
+  if (req.query.format === 'json') {
+    try {
+      const protocol = req.headers['x-forwarded-proto'] || req.protocol;
+      const baseApiUrl = `${protocol}://${req.get('host')}/api`;
+      const metadata = await documentService.getDocumentPreviewMetadata(
+        req.params.id,
+        req.user,
+        baseApiUrl
+      );
+      return res.status(200).json({
+        success: true,
+        data: metadata,
+      });
+    } catch (err) {
+      return next(err);
+    }
+  }
+
+  return streamDocument(true)(req, res, next);
+};
 
 const deleteDocument = async (req, res, next) => {
   try {

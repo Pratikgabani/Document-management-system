@@ -1,8 +1,10 @@
+const jwt = require('jsonwebtoken');
 const mongoose = require('mongoose');
 const Category = require('../models/Category');
 const Document = require('../models/Document');
 const User = require('../models/User');
 const ApiError = require('../utils/ApiError');
+const { getJwtSecret } = require('../config/auth');
 const {
   cleanupTempFile,
   computeFileChecksum,
@@ -122,6 +124,7 @@ const createDocument = async ({ body, file, fileValidation, user }) => {
         cloudinaryAssetId: uploadedCloudinaryAsset.cloudinaryAssetId,
         cloudinaryResourceType: uploadedCloudinaryAsset.cloudinaryResourceType,
         cloudinaryDeliveryType: uploadedCloudinaryAsset.cloudinaryDeliveryType,
+        cloudinaryFormat: uploadedCloudinaryAsset.cloudinaryFormat || '',
         secureUrl: uploadedCloudinaryAsset.secureUrl,
       });
 
@@ -278,6 +281,9 @@ const getDocumentFileStream = async (id, { inline = false } = {}) => {
     cloudinaryPublicId: doc.cloudinaryPublicId,
     cloudinaryResourceType: doc.cloudinaryResourceType,
     cloudinaryDeliveryType: doc.cloudinaryDeliveryType,
+    cloudinaryFormat: doc.cloudinaryFormat,
+    fileType: doc.fileType,
+    originalFileName: doc.originalFileName,
   });
 
   return {
@@ -324,11 +330,79 @@ const deleteDocument = async (id, user) => {
   };
 };
 
+/**
+ * Generates short-lived, document-bound preview metadata and a signed preview URL
+ * without exposing Cloudinary secrets or raw asset URLs.
+ */
+const getDocumentPreviewMetadata = async (id, user, baseApiUrl) => {
+  if (!mongoose.Types.ObjectId.isValid(id)) {
+    throw new ApiError(400, 'Invalid document ID');
+  }
+  if (!user || !user._id) {
+    throw new ApiError(401, 'Authentication required');
+  }
+
+  const doc = await Document.findById(id)
+    .populate('category', 'name')
+    .populate('uploadedBy', 'name email');
+  if (!doc) {
+    throw new ApiError(404, 'Document not found');
+  }
+
+  const previewable = isPreviewableFile(doc.originalFileName);
+  const extUpper = (doc.fileType || '').toUpperCase();
+  const previewMode = !previewable ? 'unsupported' : extUpper === 'PDF' ? 'pdf' : 'image';
+
+  if (!previewable) {
+    return {
+      documentId: doc._id,
+      name: doc.name,
+      originalFileName: doc.originalFileName,
+      fileType: doc.fileType,
+      mimeType: doc.mimeType,
+      fileSize: doc.fileSize,
+      previewable: false,
+      previewMode: 'unsupported',
+      previewUrl: null,
+      expiresAt: null,
+      message: `In-browser preview is not supported for ${doc.fileType} files. Please download the file to view it.`,
+    };
+  }
+
+  const ttlSeconds = Number(process.env.PREVIEW_TOKEN_TTL_SECONDS) || 120;
+  const expiresAt = new Date(Date.now() + ttlSeconds * 1000).toISOString();
+  const previewToken = jwt.sign(
+    {
+      sub: user._id.toString(),
+      docId: doc._id.toString(),
+      purpose: 'document_preview',
+    },
+    getJwtSecret(),
+    { expiresIn: ttlSeconds }
+  );
+
+  const normalizedBase = String(baseApiUrl || '/api').replace(/\/$/, '');
+
+  return {
+    documentId: doc._id,
+    name: doc.name,
+    originalFileName: doc.originalFileName,
+    fileType: doc.fileType,
+    mimeType: doc.mimeType,
+    fileSize: doc.fileSize,
+    previewable: true,
+    previewMode,
+    previewUrl: `${normalizedBase}/documents/${doc._id}/preview?pt=${encodeURIComponent(previewToken)}`,
+    expiresAt,
+  };
+};
+
 module.exports = {
   toDocumentDTO,
   createDocument,
   listDocuments,
   getDocumentById,
   getDocumentFileStream,
+  getDocumentPreviewMetadata,
   deleteDocument,
 };

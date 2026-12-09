@@ -5,6 +5,20 @@ import { environment } from '../../../environments/environment';
 import { ApiResponse, PaginatedApiResponse } from '../models/api.model';
 import { DocumentItem, DocumentQueryParams } from '../models/document.model';
 
+export interface DocumentPreviewInfo {
+  documentId: string;
+  name: string;
+  originalFileName: string;
+  fileType: string;
+  mimeType: string;
+  fileSize: number;
+  previewable: boolean;
+  previewMode: 'pdf' | 'image' | 'unsupported';
+  previewUrl: string | null;
+  expiresAt: string | null;
+  message?: string;
+}
+
 @Injectable({ providedIn: 'root' })
 export class DocumentService {
   private readonly http = inject(HttpClient);
@@ -13,6 +27,7 @@ export class DocumentService {
   uploadDocument(formData: FormData): Observable<HttpEvent<ApiResponse<DocumentItem>>> {
     const req = new HttpRequest('POST', this.apiUrl, formData, {
       reportProgress: true,
+      withCredentials: true,
     });
     return this.http.request<ApiResponse<DocumentItem>>(req);
   }
@@ -38,11 +53,31 @@ export class DocumentService {
   }
 
   downloadDocument(id: string): Observable<Blob> {
-    return this.http.get(`${this.apiUrl}/${id}/download`, { responseType: 'blob' });
+    return this.http.get(`${this.apiUrl}/${id}/download`, {
+      responseType: 'blob',
+      withCredentials: true,
+    });
   }
 
-  previewDocument(id: string): Observable<Blob> {
-    return this.http.get(`${this.apiUrl}/${id}/preview`, { responseType: 'blob' });
+  getPreviewInfo(id: string): Observable<DocumentPreviewInfo> {
+    return this.http
+      .get<ApiResponse<DocumentPreviewInfo>>(`${this.apiUrl}/${id}/preview`, {
+        params: new HttpParams().set('format', 'json'),
+        withCredentials: true,
+      })
+      .pipe(map((res) => res.data));
+  }
+
+  previewDocument(idOrUrl: string): Observable<Blob> {
+    const targetUrl =
+      idOrUrl.startsWith('http://') || idOrUrl.startsWith('https://') || idOrUrl.startsWith('/')
+        ? idOrUrl
+        : `${this.apiUrl}/${idOrUrl}/preview`;
+
+    return this.http.get(targetUrl, {
+      responseType: 'blob',
+      withCredentials: true,
+    });
   }
 
   deleteDocument(id: string): Observable<{ deletedId: string; name: string }> {

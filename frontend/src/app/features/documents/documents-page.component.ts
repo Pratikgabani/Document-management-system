@@ -6,6 +6,7 @@ import {
   LucideChevronRight,
   LucideDownload,
   LucideEye,
+  LucideFileSearch,
   LucideFiles,
   LucideRefreshCw,
   LucideSearch,
@@ -37,6 +38,7 @@ import { extractApiErrorMessage, formatBytes, formatDate } from '../../shared/ut
     LucideSearch,
     LucideUpload,
     LucideEye,
+    LucideFileSearch,
     LucideDownload,
     LucideTrash,
     LucideChevronLeft,
@@ -223,7 +225,15 @@ import { extractApiErrorMessage, formatBytes, formatDate } from '../../shared/ut
                       <div class="inline-flex items-center gap-1.5">
                         <button
                           type="button"
-                          (click)="selectedDocument.set(doc)"
+                          (click)="openDocument(doc, true)"
+                          class="rounded-lg border border-slate-200 bg-white p-1.5 text-slate-600 hover:bg-blue-50 hover:text-blue-700"
+                          title="Preview"
+                        >
+                          <svg lucideFileSearch [size]="15"></svg>
+                        </button>
+                        <button
+                          type="button"
+                          (click)="openDocument(doc, false)"
                           class="rounded-lg border border-slate-200 bg-white p-1.5 text-slate-600 hover:bg-slate-100 hover:text-slate-900"
                           title="View Details"
                         >
@@ -291,10 +301,18 @@ import { extractApiErrorMessage, formatBytes, formatDate } from '../../shared/ut
                 </div>
               </div>
 
-              <div class="flex items-center justify-end gap-2 border-t border-slate-100 pt-3">
+              <div class="flex flex-wrap items-center justify-end gap-2 border-t border-slate-100 pt-3">
                 <button
                   type="button"
-                  (click)="selectedDocument.set(doc)"
+                  (click)="openDocument(doc, true)"
+                  class="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-blue-700 hover:bg-blue-50"
+                >
+                  <svg lucideFileSearch [size]="14"></svg>
+                  Preview
+                </button>
+                <button
+                  type="button"
+                  (click)="openDocument(doc, false)"
                   class="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
                 >
                   <svg lucideEye [size]="14"></svg>
@@ -359,6 +377,7 @@ import { extractApiErrorMessage, formatBytes, formatDate } from '../../shared/ut
 
     <app-document-details-modal
       [document]="selectedDocument()"
+      [startExpanded]="expandPreviewModal()"
       (closed)="selectedDocument.set(null)"
     />
 
@@ -400,6 +419,7 @@ export class DocumentsPageComponent implements OnInit, OnDestroy {
   readonly fileTypes = ['PDF', 'DOC', 'DOCX', 'XLS', 'XLSX', 'PNG', 'JPG', 'JPEG'];
 
   readonly selectedDocument = signal<DocumentItem | null>(null);
+  readonly expandPreviewModal = signal(false);
   readonly docToDelete = signal<DocumentItem | null>(null);
   readonly deleting = signal(false);
   readonly downloadingId = signal<string | null>(null);
@@ -428,6 +448,11 @@ export class DocumentsPageComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.searchSub?.unsubscribe();
+  }
+
+  openDocument(doc: DocumentItem, expandPreview = false): void {
+    this.expandPreviewModal.set(expandPreview);
+    this.selectedDocument.set(doc);
   }
 
   hasActiveFilters(): boolean {

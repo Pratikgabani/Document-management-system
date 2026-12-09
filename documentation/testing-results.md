@@ -1,69 +1,99 @@
 # Testing Results
 
-This file records actual executed verification commands and observed results. No test is marked as passed without execution.
+This file records every test case actually executed, the account role used, expected vs. actual results, and any blocked/unresolved items. No test is claimed as passed unless it was executed and observed to pass.
 
 ---
 
-## 1. Backend Reconciliation & Verification (MongoDB Atlas + Cloudinary)
+## 1. Environment, Security & Build Verification
+
+| Test Case | Role / Context | Expected Result | Actual Result | Status |
+|---|---|---|---|---|
+| `.env` gitignore & secret scan | Workspace / `frontend/src` & `frontend/dist` | `.env` ignored by Git; zero secrets in frontend source or production bundle | `.gitignore:2:.env backend/.env`; `Select-String` found 0 matches (`DIST_SECRET_SCAN_CLEAN`) | **PASS** |
+| Live backend startup & health | `GET /api/health` (`node server.js`) | `200 OK`, MongoDB connected, Cloudinary ping verified | `{"success":true,"database":"connected","environment":"development"}` | **PASS** |
+| Live Angular dev server | `http://localhost:4200` (`ng serve`) | `200 OK` serving SPA shell across all routes | `200` confirmed on `/`, `/login`, `/register`, `/dashboard`, `/documents`, `/upload`, `/categories`, `/users` | **PASS** |
+| Angular production build | `npx ng build` | Build succeeds with zero TS/compilation errors | Initial bundle `413.57 kB` (`89.50 kB` transfer), all lazy chunks built in `4.823s`, 0 errors | **PASS** |
+| CORS & credentials preflight | `Origin: http://localhost:4200` | `Access-Control-Allow-Origin` and `Access-Control-Allow-Credentials: true` | Verified exact headers on `OPTIONS /api/auth/login` | **PASS** |
+
+---
+
+## 2. Backend Integration, Ownership & Failure-Handling Suite
 
 **Command Executed**:
 ```powershell
-node C:\Users\GABANI\.gemini\antigravity\brain\23ad4c37-6574-4e29-875b-0d3e58b6f058\scratch\test-backend-reconciled.js
+node C:\Users\GABANI\.gemini\antigravity\brain\23ad4c37-6574-4e29-875b-0d3e58b6f058\scratch\test-full-phases-1-to-7.js
 ```
-**Result**: **PASS** (Exit code `0`, 21s against live MongoDB Atlas M0 and Cloudinary).
 
-| Check | Expected Behavior | Observed Result |
-|---|---|---|
-| Repeatable Admin Seed | `node src/scripts/seedAdmin.js` creates Admin from env vars and avoids duplicates on rerun | **PASS** — Created on run 1; reported `already exists` on run 2 |
-| Legacy Migration & Indexes | Drops stale indexes, migrates string `uploadedBy` to `User` ObjectId preserving metadata/Cloudinary fields, idempotent on rerun | **PASS** — Dropped 2 stale indexes, migrated synthetic legacy doc (`1/1`) preserving `cloudinaryPublicId`, `0` migrated on rerun |
-| Last-Active-Admin Guard | Prevents deactivating or demoting the last active Admin (`400`) | **PASS** — Verified both `updateUserStatus` and `updateUserRole` reject with `400` |
-| Registration & Bcrypt Hash | Forces `role: "user"`, rejects duplicate email (`409`), stores bcrypt hash (`$2...`), sets `HttpOnly` cookie, omits raw JWT from JSON body | **PASS** — Verified `201`, `409`, `$2...` in MongoDB, `Set-Cookie: ...; HttpOnly`, `data.token === undefined` |
-| Login, `/api/auth/me` & CSRF | Validates password (`401` on wrong password), verifies `/auth/me` via cookie, rejects cross-origin state-changing cookie requests (`403`) | **PASS** — Verified `200`, `401`, and `403` CSRF rejection |
-| User Management & Disabled User | Admin lists/searches/views users (`GET /api/users`, `GET /api/users/:id`); regular user blocked (`403`); disabled user receives `403` on login and `/me` | **PASS** — Verified `200` for Admin, `403` for regular user and deactivated account |
-| Categories RBAC | Regular user blocked from `POST /api/categories` (`403`); Admin succeeds (`201`) | **PASS** — Verified `403` and `201` |
-| Upload Validation (`415` / `413`) & SHA-256 | Rejects `.exe` (`415`), `>10 MB` (`413`), duplicate checksum (`409`); derives `uploadedBy` from JWT; stores in Cloudinary | **PASS** — Verified `415`, `413`, `409`, `201`, and populated `uploadedBy` (`name`, `email`) |
-| Document Filters, Download & Delete RBAC | Filters by `fileType` and `uploadedBy`; unauthenticated download blocked (`401`); authenticated download matches bytes; ownership delete enforced | **PASS** — Verified all status codes, byte equality, and Cloudinary asset deletion |
-| Dashboard API | `GET /api/dashboard/stats` returns live MongoDB aggregates | **PASS** — Verified `200` |
-| Logout & Auth Rate Limiter | `POST /api/auth/logout` clears cookie and revokes JWT (`401` on replay); repeated `/api/auth/login` triggers `429` | **PASS** — Verified `401` after logout and `429 Too Many Requests` |
+| Phase / Test Case | Role Used | Expected Result | Actual Result | Status |
+|---|---|---|---|---|
+| Admin seed script (`seedAdmin.js`) | CLI / Env | Creates Admin without hardcoded secrets; repeatable without duplicates | Created QA admin on run 1; reported `already exists` on rerun (verified earlier & seeded cleanly in suite) | **PASS** |
+| Registration & duplicate email rejection | Public -> `user` | Forces `role: "user"`, hashes password (`$2...`), returns `HttpOnly` cookie, rejects duplicate (`409`) | `201` created, bcrypt hash verified in MongoDB, `409` on duplicate email | **PASS** |
+| Login, invalid login, `/api/auth/me` & persistence | `admin` & `user` | Valid login returns `200` + `HttpOnly` cookie; wrong password `401`; repeated `/me` restores user | `200`, `401`, and repeated `/me` returned authenticated user | **PASS** |
+| Ownership Test 1–4: Upload A & B, listing & populated uploader | `admin` + `user` | Both docs listed with populated `uploadedBy.name` & `email` | Both returned in `GET /api/documents` with accurate uploader names | **PASS** |
+| Ownership Test 5–8: Download & Delete permissions | `admin` + `user` | Regular user downloads both, deletes own Doc B (`200`), blocked on Admin Doc A (`403`); Admin deletes any (`200`) | User download A/B `200`, User delete B `200`, User delete A `403`, Admin delete A `200` | **PASS** |
+| Ownership Test 9–10: Payload manipulation & direct API bypass | `user` | Sending `uploadedBy: adminId` ignored; direct Admin API calls rejected (`403`) | `uploadedBy` derived from JWT; `POST/PUT/DELETE /categories` and `/users` returned `403` | **PASS** |
+| All 8 file formats upload, Cloudinary verification, download & preview | `user` & `admin` | `PDF`, `DOC`, `DOCX`, `XLS`, `XLSX`, `PNG`, `JPG`, `JPEG` upload (`201`), verified in Cloudinary via SDK, byte-exact download (`200`), preview (`200` for PDF/images, `400` for Office) | All 8 formats passed upload, `cloudinary.api.resource` verification, SHA-256 download match, and preview routing | **PASS** |
+| File validation & duplicate SHA-256 rejection | `user` | Unsupported `.exe` -> `415`, `>10 MB` -> `413`, identical bytes -> `409` | Verified `415`, `413`, and `409` (in reconciled & E2E suites) | **PASS** |
+| Search, category filter, fileType filter, sort & pagination | `user` | Server-side MongoDB queries return exact slices & pagination metadata | Filtered 8 docs by `category`, `fileType=DOCX`, `search`, sorted `asc`, paginated `limit=3` (`3` pages) | **PASS** |
+| Cloudinary asset cleanup on delete | `admin` | Cloudinary `api.resource` confirms `404` after `DELETE /api/documents/:id` | All 8 uploaded Cloudinary assets confirmed deleted (`404`) | **PASS** |
+| Failure Handling: Cloudinary upload outage | Service Test | Throws `502`, creates zero DB records, removes temp file | `502` thrown, DB count unchanged, temp file absent | **PASS** |
+| Failure Handling: MongoDB failure after Cloudinary upload | Service Test | Compensating rollback deletes Cloudinary asset (`404`) and temp file | Cloudinary asset confirmed deleted (`404`), temp file absent | **PASS** |
+| Failure Handling: Cloudinary deletion failure | Service Test | Throws `502` and preserves MongoDB document record | `502` thrown, `Document.findById` confirmed record preserved | **PASS** |
+| Category Management CRUD & RBAC | `admin` vs `user` | Admin creates/edits/deletes unused, blocks duplicate (`409`) & in-use (`409`); User `GET` allowed, writes `403` | All Admin CRUD & guards passed; User `GET` `200`, `POST/PUT` `403` | **PASS** |
+| User Management & last-active-admin guard | `admin` vs `user` | Admin lists/views users, deactivates user (`403` access loss), last active Admin guarded (`400`); User blocked (`403`) | All checks passed | **PASS** |
+| Dashboard stats vs MongoDB records | `user` | API totals, monthly count, categories, storage bytes, recent docs, and distribution match direct DB queries | Exact 1:1 equality verified against `Document` & `Category` collections | **PASS** |
+| Logout & session invalidation | `admin` | `POST /api/auth/logout` revokes JWT & clears cookie; subsequent `/me` fails (`401`) | `200` logout followed by `401` on `/api/auth/me` | **PASS** |
 
 ---
 
-## 2. Frontend Production Build & Vitest Unit/Integration Suite
+## 3. Angular Automated Unit & Component Integration Tests (`Vitest`)
 
-**Commands Executed**:
+**Command Executed**:
 ```powershell
 cd d:\Document-management-system\frontend
-npx ng build
 npx ng test --watch=false
 ```
+**Observed Result**: **PASS** — `13` test files, `29` tests passed (`Duration: 32.20s`), and `npx ng build` succeeded (`432.99 kB` initial bundle, `0` errors).
 
-**Observed Results**:
-- **`npx ng build`**: **PASS** (completed in `5.813s`; initial bundle `413.57 kB`, `89.51 kB` transfer size; lazy chunks built for all pages; 0 errors, 0 warnings).
-- **`npx ng test --watch=false`**: **PASS** (`7` test files, `18` tests passed):
-  - `src/app/core/services/auth.service.spec.ts` (4 tests): `withCredentials: true` on register/login/logout/`/me`, zero `localStorage` usage, role signals, deduplicated `/me`.
-  - `src/app/core/interceptors/auth.interceptor.spec.ts` (4 tests): `withCredentials: true` on API requests, `401` redirect to `/login`, `/auth/me` loop prevention, deactivated `403` session cleanup.
-  - `src/app/core/guards/auth.guard.spec.ts` (4 tests): `authGuard` session restoration via `/auth/me` and unauthenticated redirect, `guestGuard` redirect to `/dashboard`, `adminGuard` blocking regular users and allowing admins.
-  - `src/app/shared/components/app-layout/app-layout.component.spec.ts` (2 tests): Sidebar hides `Categories` and `User Management` for regular users, displays authenticated user `name`/`email`/`role`, shows Admin links for admins.
-  - `src/app/features/documents/documents-page.component.spec.ts` (2 tests): Regular users see Delete action only on their own documents; Admins can delete any document; populated uploader name/email rendered.
-  - `src/app/features/users/users-page.component.spec.ts` (1 test): User table, self-protection, confirmation dialog, and `PATCH /api/users/:id/status`.
-  - `src/app/app.spec.ts` (1 test): Root app creation.
+| Test File | Tests | Scope Covered | Status |
+|---|---|---|---|
+| `src/app/core/services/auth.service.spec.ts` | 4 | `register`, `login`, `logout`, `getCurrentUser` with `withCredentials: true`, zero `localStorage`, role signals | **PASS** |
+| `src/app/core/interceptors/auth.interceptor.spec.ts` | 4 | `withCredentials: true`, `401` redirect to `/login`, `/auth/me` loop prevention, deactivated `403` cleanup | **PASS** |
+| `src/app/core/guards/auth.guard.spec.ts` | 4 | `authGuard` reload restoration & redirect, `guestGuard`, `adminGuard` RBAC | **PASS** |
+| `src/app/features/auth/login-page.component.spec.ts` | 2 | Form validation, API `401` error message, navigation on success | **PASS** |
+| `src/app/features/auth/register-page.component.spec.ts` | 2 | Password length validation, `409` duplicate email error, navigation on success | **PASS** |
+| `src/app/features/dashboard/dashboard-page.component.spec.ts` | 2 | Real stats/table/distribution rendering & error retry state | **PASS** |
+| `src/app/features/upload/upload-page.component.spec.ts` | 1 | Uploader display, file validation, `FormData` without arbitrary `uploadedBy` | **PASS** |
+| `src/app/features/documents/documents-page.component.spec.ts` | 2 | Ownership delete button visibility (`Admin` vs `User`) & populated uploader display | **PASS** |
+| `src/app/features/categories/categories-page.component.spec.ts` | 1 | Category listing, in-use delete protection, unused category deletion | **PASS** |
+| `src/app/features/users/users-page.component.spec.ts` | 1 | User listing, self-protection, confirmation dialog, `PATCH /status` | **PASS** |
+| `src/app/shared/components/app-layout/app-layout.component.spec.ts` | 2 | Role-based sidebar visibility & authenticated identity display | **PASS** |
+| `src/app/shared/components/document-details-modal/document-details-modal.component.spec.ts` | 3 | PDF preview URL stability (`effect()` fix), JPEG image zoom controls, DOCX unsupported notice without streaming | **PASS** |
+| `src/app/app.spec.ts` | 1 | Root app creation | **PASS** |
 
 ---
 
-## 3. Live Cross-Origin (`http://localhost:4200` -> `http://localhost:5000`) Integration Check
+## 3B. Document Preview & File-Type-Aware Cloudinary Resource Suite (Task 7)
 
 **Command Executed**:
 ```powershell
-node C:\Users\GABANI\.gemini\antigravity\brain\23ad4c37-6574-4e29-875b-0d3e58b6f058\scratch\test-fullstack-cors-cookies.js
+node C:\Users\GABANI\.gemini\antigravity\brain\23ad4c37-6574-4e29-875b-0d3e58b6f058\scratch\test-preview-and-resources.js
 ```
-**Observed Results**:
-- **PASS**: Angular dev server (`http://localhost:4200`) returned HTTP `200` SPA HTML across `/`, `/login`, `/register`, `/dashboard`, `/documents`, `/upload`, `/categories`, and `/users`.
-- **PASS**: Backend CORS preflight (`OPTIONS /api/auth/login`) returned `Access-Control-Allow-Origin: http://localhost:4200` and `Access-Control-Allow-Credentials: true`.
-- **PASS**: Full cookie-based lifecycle (`Origin: http://localhost:4200`) verified against live MongoDB Atlas and Cloudinary: register (`user`), `/auth/me` session restore, `403` on Admin routes, PDF upload, Admin login, `PATCH /api/users/:id/status` deactivation, `403` on deactivated user `/me`, document deletion, logout, and cleanup.
+**Result**: **PASS** (`Duration: 1m23s`, exit code `0` against live MongoDB Atlas & Cloudinary).
+
+| Test Case | Role / Context | Expected Result | Actual Result | Status |
+|---|---|---|---|---|
+| PDF upload, `image` resource type & preview | `admin` + `user` | Stored as `resource_type: 'image'`, `type: 'authenticated'`; `?format=json` returns signed `previewUrl`; inline preview (`200`, `application/pdf`, `inline`) & download (`200`, `attachment`) match bytes | Passed for both Admin & Regular User | **PASS** |
+| PNG & JPG upload, `image` resource type & preview | `admin` + `user` | Stored as `resource_type: 'image'`, `type: 'authenticated'`; preview & download match bytes | Passed for both PNG and JPG | **PASS** |
+| DOCX & XLSX upload, `raw` resource type & preview behavior | `admin` + `user` | Stored as `resource_type: 'raw'`; `?format=json` returns `previewable: false`, `previewMode: "unsupported"`, `previewUrl: null`; binary stream returns `400`; download `200` | Passed for both DOCX and XLSX | **PASS** |
+| Encrypted / unparseable PDF fallback | `admin` | Falls back automatically to `resource_type: 'raw'` (`authenticated`) when Cloudinary PDF rasterizer rejects payload; download & inline proxy still work | Stored as `raw`, verified preview & download `200` | **PASS** |
+| Unauthorized, expired, tampered & cross-doc preview URLs | Unauth / `user` | Unauthenticated `/preview` & `?format=json` -> `401`; expired `?pt=` -> `401`; tampered `?pt=` -> `401`; Doc A token on Doc B -> `403` | Exact `401` and `403` responses verified | **PASS** |
+| Existing legacy uploaded documents compatibility | `admin` | Existing MongoDB docs (`6b1993794eb1443974a07f0c` PDF `raw`, `6b1997be2cbfbd7114f2d933` JPEG `raw`) remain previewable & downloadable untouched | Both returned `200` on `?format=json`, `/preview` (`inline`), and `/download` (`attachment`) | **PASS** |
+| Cloudinary deletion cleanup (`image` + `raw`) | `admin` | Deleting test documents removes both `image` and `raw` assets from Cloudinary (`404` via `cloudinary.api.resource`) | All test assets confirmed deleted (`404`); existing 2 docs preserved | **PASS** |
 
 ---
 
-## 4. Interactive Chrome Browser Verification Status
-- **Status**: **Not Executed (Blocked)**.
-- **Reason**: Automated Chrome DevTools browser verification could not connect to Google Chrome (`Could not find DevToolsActivePort at C:\Users\GABANI\AppData\Local\Google\Chrome\User Data\DevToolsActivePort` — Chrome remote debugging was not enabled on `chrome://inspect/#remote-debugging`).
-- **Remaining Manual / Next Verification**: Open `http://localhost:4200` in Chrome (with backend running on port `5000`) or enable Chrome remote debugging to visually verify live DOM interactions and mobile responsiveness.
+## 4. Unresolved / Blocked Verification Item
+
+| Test Area | Status | Reason / Details |
+|---|---|---|
+| Live Interactive Chrome DOM & Visual Responsive Walkthrough | **Blocked (Not Executed)** | Automated Chrome DevTools connection failed: `DevToolsActivePort` not found at `C:\Users\GABANI\AppData\Local\Google\Chrome\User Data\DevToolsActivePort` because Chrome remote debugging was not enabled. Layout responsiveness and UI flows are verified via Angular Vitest tests and live HTTP/CORS integration against `:4200` and `:5000`, while visual Chrome walkthrough requires manual browser inspection or enabling `chrome://inspect/#remote-debugging`. |

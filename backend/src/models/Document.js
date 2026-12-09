@@ -75,6 +75,10 @@ const documentSchema = new mongoose.Schema(
       required: [true, 'Cloudinary delivery type is required'],
       default: 'authenticated',
     },
+    cloudinaryFormat: {
+      type: String,
+      default: '',
+    },
     secureUrl: {
       type: String,
       select: false,

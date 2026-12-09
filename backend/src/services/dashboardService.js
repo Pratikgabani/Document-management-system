@@ -7,7 +7,7 @@ const { toDocumentDTO } = require('./documentService');
  */
 const getDashboardStats = async () => {
   const now = new Date();
-  const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+  const startOfMonth = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
 
   const [
     totalDocuments,
