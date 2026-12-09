@@ -3,10 +3,21 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { environment } from '../../../environments/environment';
+import { User } from '../../core/models/user.model';
+import { AuthService } from '../../core/services/auth.service';
 import { DashboardPageComponent } from './dashboard-page.component';
 
 describe('DashboardPageComponent', () => {
   let httpMock: HttpTestingController;
+  let authService: AuthService;
+
+  const adminUser: User = {
+    _id: 'a1',
+    name: 'Admin Tester',
+    email: 'admin@example.com',
+    role: 'admin',
+    isActive: true,
+  };
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
@@ -15,6 +26,7 @@ describe('DashboardPageComponent', () => {
     }).compileComponents();
 
     httpMock = TestBed.inject(HttpTestingController);
+    authService = TestBed.inject(AuthService);
   });
 
   afterEach(() => {
@@ -100,5 +112,70 @@ describe('DashboardPageComponent', () => {
     expect(root.textContent).toContain('Category Distribution');
     expect(root.textContent).toContain('Contracts');
     expect(root.textContent).toContain('40%');
+  });
+
+  it('loads latest 5 audit logs in Recent Activity card for Admin users only', () => {
+    authService.login({ email: 'admin@example.com', password: 'Password123' }).subscribe();
+    httpMock
+      .expectOne(`${environment.apiBaseUrl}/auth/login`)
+      .flush({ success: true, data: { user: adminUser } });
+
+    const fixture = TestBed.createComponent(DashboardPageComponent);
+    fixture.detectChanges();
+
+    httpMock.expectOne(`${environment.apiBaseUrl}/dashboard/stats`).flush({
+      success: true,
+      data: {
+        totalDocuments: 2,
+        documentsThisMonth: 1,
+        totalCategories: 1,
+        totalStorageUsed: 1024,
+        recentlyUploadedDocuments: [],
+        categoryDistribution: [{ _id: 'c1', name: 'Contracts', count: 2, totalSize: 1024 }],
+      },
+    });
+
+    const auditReq = httpMock.expectOne(
+      (r) => r.url === `${environment.apiBaseUrl}/audit-logs`
+    );
+    expect(auditReq.request.params.get('limit')).toBe('5');
+    expect(auditReq.request.params.get('page')).toBe('1');
+    auditReq.flush({
+      success: true,
+      data: [
+        {
+          _id: 'log-1',
+          user: { _id: 'a1', name: 'Admin Tester', email: 'admin@example.com', role: 'admin' },
+          actorName: 'Admin Tester',
+          actorEmail: 'admin@example.com',
+          actorRole: 'admin',
+          action: 'CATEGORY_CREATE',
+          entityType: 'category',
+          entityId: 'c1',
+          entityName: 'Contracts',
+          description: 'Created category "Contracts"',
+          status: 'success',
+          ipAddress: '127.0.0.1',
+          userAgent: 'Chrome',
+          metadata: {},
+          createdAt: '2026-12-09T12:00:00.000Z',
+        },
+      ],
+      totalRecords: 1,
+      pagination: {
+        totalRecords: 1,
+        totalPages: 1,
+        currentPage: 1,
+        limit: 5,
+        hasNextPage: false,
+        hasPrevPage: false,
+      },
+    });
+    fixture.detectChanges();
+
+    const text = (fixture.nativeElement as HTMLElement).textContent || '';
+    expect(text).toContain('Recent Activity');
+    expect(text).toContain('Category Created');
+    expect(text).toContain('View all activity');
   });
 });

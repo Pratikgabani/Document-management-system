@@ -1,5 +1,6 @@
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
+const auditService = require('../services/auditService');
 const ApiError = require('../utils/ApiError');
 const { AUTH_COOKIE_NAME, getAllowedOrigins, getJwtSecret } = require('../config/auth');
 const { isTokenRevoked } = require('../utils/tokenBlacklist');
@@ -63,6 +64,15 @@ const authenticate = async (req, res, next) => {
     }
 
     if (isTokenRevoked(token)) {
+      await auditService.recordAuditEvent({
+        action: 'SUSPICIOUS_AUTH',
+        entityType: 'authentication',
+        entityName: req.originalUrl,
+        description: 'Attempted reuse of a logged-out JWT token',
+        status: 'failed',
+        metadata: { reason: 'revoked_token_reuse', method: req.method, path: req.originalUrl },
+        req,
+      });
       throw new ApiError(401, 'Session has been logged out. Please sign in again.');
     }
 
@@ -73,6 +83,15 @@ const authenticate = async (req, res, next) => {
       if (err.name === 'TokenExpiredError') {
         throw new ApiError(401, 'Session expired. Please sign in again.');
       }
+      await auditService.recordAuditEvent({
+        action: 'SUSPICIOUS_AUTH',
+        entityType: 'authentication',
+        entityName: req.originalUrl,
+        description: 'Rejected invalid or tampered JWT token',
+        status: 'failed',
+        metadata: { reason: 'invalid_jwt', method: req.method, path: req.originalUrl },
+        req,
+      });
       throw new ApiError(401, 'Invalid authentication token.');
     }
 
@@ -131,10 +150,30 @@ const authenticatePreview = async (req, res, next) => {
     }
 
     if (decoded.purpose !== 'document_preview') {
+      await auditService.recordAuditEvent({
+        action: 'SUSPICIOUS_AUTH',
+        entityType: 'authentication',
+        entityId: req.params.id,
+        entityName: req.originalUrl,
+        description: 'Rejected preview request with mismatched token purpose',
+        status: 'failed',
+        metadata: { reason: 'invalid_preview_purpose', path: req.originalUrl },
+        req,
+      });
       throw new ApiError(401, 'Invalid preview token purpose.');
     }
 
     if (decoded.docId !== req.params.id) {
+      await auditService.recordAuditEvent({
+        action: 'SUSPICIOUS_AUTH',
+        entityType: 'authentication',
+        entityId: req.params.id,
+        entityName: req.originalUrl,
+        description: 'Rejected preview request where token document ID did not match target resource',
+        status: 'failed',
+        metadata: { reason: 'preview_token_scope_mismatch', path: req.originalUrl },
+        req,
+      });
       throw new ApiError(403, 'Preview token is not authorized for this document.');
     }
 

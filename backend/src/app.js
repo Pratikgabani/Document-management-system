@@ -9,6 +9,7 @@ const userRoutes = require('./routes/userRoutes');
 const categoryRoutes = require('./routes/categoryRoutes');
 const documentRoutes = require('./routes/documentRoutes');
 const dashboardRoutes = require('./routes/dashboardRoutes');
+const auditLogRoutes = require('./routes/auditLogRoutes');
 const ApiError = require('./utils/ApiError');
 const { errorHandler, notFoundHandler } = require('./middleware/errorHandler');
 
@@ -57,6 +58,7 @@ app.use('/api/users', userRoutes);
 app.use('/api/categories', categoryRoutes);
 app.use('/api/documents', documentRoutes);
 app.use('/api/dashboard', dashboardRoutes);
+app.use('/api/audit-logs', auditLogRoutes);
 
 // 404 & centralized error handlers
 app.use(notFoundHandler);

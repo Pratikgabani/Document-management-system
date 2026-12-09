@@ -2,6 +2,7 @@ import { Component, ElementRef, HostListener, ViewChild, computed, inject, signa
 import { FormsModule } from '@angular/forms';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import {
+  LucideActivity,
   LucideChevronRight,
   LucideFiles,
   LucideFileText,
@@ -42,6 +43,7 @@ import { ThemeToggleComponent } from '../theme-toggle/theme-toggle.component';
     LucideX,
     LucideChevronRight,
     LucideShieldCheck,
+    LucideActivity,
   ],
   template: `
     <div class="flex min-h-screen bg-[var(--bg-app)] text-[var(--text-primary)]">
@@ -146,6 +148,16 @@ import { ThemeToggleComponent } from '../theme-toggle/theme-toggle.component';
               >
                 <svg lucideUsers [size]="16"></svg>
                 <span>User Management</span>
+              </a>
+
+              <a
+                routerLink="/activity-logs"
+                routerLinkActive="bg-blue-50/90 text-blue-700 font-semibold ring-1 ring-blue-200/70 dark:bg-blue-500/15 dark:text-blue-400 dark:ring-blue-500/25"
+                (click)="mobileMenuOpen.set(false)"
+                class="flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13.5px] font-medium text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+              >
+                <svg lucideActivity [size]="16"></svg>
+                <span>Activity Logs</span>
               </a>
             </div>
           }
@@ -306,7 +318,11 @@ export class AppLayoutComponent {
 
   readonly sectionLabel = computed(() => {
     const path = this.currentPath().split('?')[0];
-    if (path.startsWith('/categories') || path.startsWith('/users')) {
+    if (
+      path.startsWith('/categories') ||
+      path.startsWith('/users') ||
+      path.startsWith('/activity-logs')
+    ) {
       return 'Administration';
     }
     return 'Workspace';
@@ -319,6 +335,7 @@ export class AppLayoutComponent {
     if (path.startsWith('/upload')) return 'Upload Document';
     if (path.startsWith('/categories')) return 'Category Management';
     if (path.startsWith('/users')) return 'User Management';
+    if (path.startsWith('/activity-logs')) return 'Activity Logs';
     return 'Page Not Found';
   });
 

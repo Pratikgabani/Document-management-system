@@ -62,9 +62,10 @@ describe('AppLayoutComponent (Role-Based Navigation)', () => {
     expect(text).toContain('Upload Document');
     expect(text).not.toContain('User Management');
     expect(text).not.toContain('Categories');
+    expect(text).not.toContain('Activity Logs');
   });
 
-  it('shows Categories and User Management links to Admin users', () => {
+  it('shows Categories, User Management, and Activity Logs links to Admin users', () => {
     authService.login({ email: 'admin@example.com', password: 'Password123' }).subscribe();
     httpMock
       .expectOne(`${environment.apiBaseUrl}/auth/login`)
@@ -77,6 +78,12 @@ describe('AppLayoutComponent (Role-Based Navigation)', () => {
     expect(text).toContain('Admin Boss');
     expect(text).toContain('Categories');
     expect(text).toContain('User Management');
+    expect(text).toContain('Activity Logs');
+
+    const cmp = fixture.componentInstance;
+    cmp.currentPath.set('/activity-logs');
+    expect(cmp.sectionLabel()).toBe('Administration');
+    expect(cmp.pageTitle()).toBe('Activity Logs');
 
     const root = fixture.nativeElement as HTMLElement;
     const aside = root.querySelector('aside');

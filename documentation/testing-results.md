@@ -154,3 +154,52 @@ npx ng test --watch=false
 | `src/app/shared/components/app-layout/app-layout.component.spec.ts` | Sidebar footer, theme switch, header breadcrumbs & search | Admin/User navigation visibility, `mt-auto shrink-0` footer placement, theme toggle, breadcrumbs, and quick search input | `3` tests passed (`492ms`) | **PASS** |
 | Remaining Frontend Vitest Suites (`auth.service`, `auth.interceptor`, `auth.guard`, `theme.service`, `login`, `register`, `dashboard`, `upload`, `categories`, `users`, `app`) | Regression check | All existing functional flows & validation assertions remain green | `11` remaining files (`27` tests) passed | **PASS** |
 | Live Chrome DevTools verification of redesigned UI across `http://localhost:4200` | Chrome MCP (`list_pages`) | Inspect Light/Dark desktop (`1440x900`) & mobile (`390x844`) views, bounding rects, and zero horizontal overflow | **Blocked**: `Could not find DevToolsActivePort for chrome at C:\Users\GABANI\AppData\Local\Google\Chrome\User Data\DevToolsActivePort` | **Blocked (Remote Debugging Off)** |
+
+---
+
+## 7. Backend Audit Logging & Activity Tracking Verification
+
+**Commands Executed**:
+```powershell
+node C:\Users\GABANI\.gemini\antigravity\brain\23ad4c37-6574-4e29-875b-0d3e58b6f058\scratch\test-audit-logging.js
+node -e "const AuditLog = require('./backend/src/models/AuditLog'); const auditService = require('./backend/src/services/auditService'); AuditLog.create = async () => { throw new Error('Simulated DB error'); }; auditService.recordAuditEvent({ action: 'LOGIN_SUCCESS', entityType: 'authentication', description: 'Test resilience', status: 'success' }).then(res => { if (res !== null) process.exit(1); console.log('PASS: recordAuditEvent fails safely without crashing primary flow'); });"
+node C:\Users\GABANI\.gemini\antigravity\brain\23ad4c37-6574-4e29-875b-0d3e58b6f058\scratch\test-preview-and-resources.js
+```
+
+| Test Case / Scenario | Context / Role | Expected Result | Observed Result | Status |
+|---|---|---|---|---|
+| Metadata sanitization & secret stripping | `auditService.sanitizeMetadata` | Strips `password`, `accessToken`, `refreshToken`, `cookie`, `cloudinaryPublicId`, `secureUrl` while keeping safe fields | Stripped all sensitive nested keys and preserved safe fields (`PASS 0`) | **PASS** |
+| Audit write failure resilience | Mocked `AuditLog.create` throwing error | `recordAuditEvent` logs `[AUDIT_LOG_ERROR]`, returns `null`, and does not abort primary operation | Logged error and resolved `null` cleanly without throwing | **PASS** |
+| Successful & failed login tracking + secret check | `admin`, `user`, unknown | `LOGIN_SUCCESS` (`status: 'success'`); wrong password links existing `user`, unknown email stores `user: null` (`actorRole: 'anonymous'`); zero passwords persisted | Exact `LOGIN_SUCCESS` & `LOGIN_FAILED` records verified with zero password leaks (`PASS 1-2`) | **PASS** |
+| Logout & revoked token reuse tracking | `user` | `LOGOUT_SUCCESS` recorded; replaying logged-out JWT returns `401` and creates `SUSPICIOUS_AUTH` without storing token | Verified `LOGOUT_SUCCESS` + `SUSPICIOUS_AUTH` (`revoked_token_reuse`), token absent (`PASS 3`) | **PASS** |
+| Upload, duplicate `409` failure & download tracking | `admin` & `user` | Upload `201` creates `DOCUMENT_UPLOAD` `success`; dup `409` creates `failed`; `/download` `200` creates `DOCUMENT_DOWNLOAD` `success`; `/documents` & `/dashboard/stats` add zero logs | Exact events created; read-only listing/dashboard added 0 entries (`PASS 4-6, 10`) | **PASS** |
+| Document delete ownership (`403` vs `200`) & resource snapshot | `user` vs `admin` | User deleting Admin doc gets `403` and `DOCUMENT_DELETE` `failed`; Admin deletion returns `200` and preserves resource `entityId` & `entityName` | Both `failed` (`403`) and `success` (`200`) snapshots verified (`PASS 4-6, 10`) | **PASS** |
+| Category create, update, blocked `409` delete & unused delete | `admin` | Records `CATEGORY_CREATE`, `CATEGORY_UPDATE` (`previousName` -> `newName`), blocked `409` as `failed`, and unused delete as `success` | All category audit events verified accurately (`PASS 6A`, `PASS 4-6, 10`) | **PASS** |
+| User deactivation, activation, role change & guard failure | `admin` -> `user` | Records `USER_DEACTIVATE`, `USER_ACTIVATE`, `USER_ROLE_CHANGE` (`previousRole` -> `newRole`), and self-deactivation `400` as `failed` | All user management events & failed guard verified (`PASS 7-9`) | **PASS** |
+| Immutability protection (Mongoose hooks & HTTP routes) | Model + `admin` | `updateOne`, `findByIdAndDelete`, and re-saving loaded log throw `403`; HTTP `POST`/`PATCH`/`DELETE /api/audit-logs` return `404` | Model mutations rejected with `403`; HTTP write routes returned `404` (`PASS 11`) | **PASS** |
+| Endpoint RBAC (`GET /api/audit-logs`) | Unauth / `user` / `admin` | Unauthenticated `401`; Regular User `403`; Admin `200` with `{ success, data, pagination, totalRecords }` | Exact `401`, `403`, and `200` responses observed (`PASS 12-13`) | **PASS** |
+| Pagination, search, regex safety, filters, dates & validation | `admin` | Newest-first sorting, email/name search, regex metacharacter safety, `action`/`entityType`/`status`/`user`/`startDate`–`endDate`, max `limit` `100`, `400` on invalid inputs | All filter combinations, limit cap (`100`), regex escaping, and `400` validation rejections passed (`PASS 14`) | **PASS** |
+| Full preview, upload, download & Cloudinary deletion regression | `test-preview-and-resources.js` | PDF/PNG/JPG (`image`), DOCX/XLSX (`raw`), encrypted PDF fallback, preview token bounds, legacy docs, and Cloudinary cleanup remain intact | Exited `0` in `45s`; all 15 preview & asset resource checks passed | **PASS** |
+
+---
+
+## 8. Angular Frontend Activity Logs Integration Verification
+
+**Commands Executed**:
+```powershell
+cd d:\Document-management-system\frontend
+npx ng build
+npx ng test --watch=false
+```
+
+- **Production Build**: **PASS** (`0` errors; `502.10 kB` initial bundle / `95.11 kB` transfer, `styles` `56.12 kB`, built in `7.220s`, `2.10 kB` warning above Angular CLI default `500.00 kB` budget).
+- **Vitest Suite**: **PASS** — `17` test files, `42` tests passed (`Duration: 37.50s`), `0` unhandled errors.
+
+| Test Case / File | Role / Scope | Expected Result | Observed Result | Status |
+|---|---|---|---|---|
+| `src/app/core/services/audit-log.service.spec.ts` | `AuditLogService` | Sends `GET /api/audit-logs` with `withCredentials: true` and `search`/`action`/`entityType`/`status`/`startDate`/`endDate`/`order`/`page`/`limit` query params | `1` test passed (`32ms`) | **PASS** |
+| `src/app/features/activity-logs/activity-logs-page.component.spec.ts` | `ActivityLogsPageComponent` & `ActivityLogDetailsModalComponent` | Loads paginated logs, queries backend on filters/date ranges/debounced search/pagination/clear, validates date bounds, and strips sensitive metadata keys in details modal | `2` tests passed (`643ms`) | **PASS** |
+| `src/app/shared/components/app-layout/app-layout.component.spec.ts` | Role-based sidebar & breadcrumbs | Shows `Activity Logs` link under Administration for Admin only, hides from Regular User, updates breadcrumbs cleanly, keeps bottom profile/Sign Out footer fixed | `3` tests passed (`589ms`) | **PASS** |
+| `src/app/features/dashboard/dashboard-page.component.spec.ts` | Admin Dashboard `Recent Activity` vs User | Regular User skips `/api/audit-logs`; Admin requests `page=1&limit=5` and renders `Recent Activity` + link to `/activity-logs` | `4` tests passed (`630ms`) | **PASS** |
+| `src/app/core/guards/auth.guard.spec.ts` + remaining 12 Vitest suites | `adminGuard` & regression | Non-admin access redirected; all auth, document, category, user, preview, upload, and theme suites stay green | All `13` remaining files (`32` tests) passed | **PASS** |
+| Live Chrome DevTools inspection (`http://localhost:4200`) | Chrome MCP (`list_pages`) | Inspect live rendering in both Light/Dark themes and desktop/mobile viewports | **Blocked**: `Could not find DevToolsActivePort for chrome at C:\Users\GABANI\AppData\Local\Google\Chrome\User Data\DevToolsActivePort` | **Blocked (Remote Debugging Off)** |

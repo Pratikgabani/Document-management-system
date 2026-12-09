@@ -74,24 +74,37 @@ const loginUser = async ({ email, password }) => {
   const cleanEmail = sanitizeText(email).toLowerCase();
 
   if (!cleanEmail || !EMAIL_REGEX.test(cleanEmail)) {
-    throw new ApiError(400, 'Please provide a valid email address');
+    const err = new ApiError(400, 'Please provide a valid email address');
+    err.auditFailure = { reason: 'invalid_email', email: cleanEmail };
+    throw err;
   }
   if (typeof password !== 'string' || !password) {
-    throw new ApiError(400, 'Password is required');
+    const err = new ApiError(400, 'Password is required');
+    err.auditFailure = { reason: 'missing_password', email: cleanEmail };
+    throw err;
   }
 
   const user = await User.findOne({ email: cleanEmail }).select('+password');
   if (!user) {
-    throw new ApiError(401, 'Invalid email or password');
+    const err = new ApiError(401, 'Invalid email or password');
+    err.auditFailure = { reason: 'invalid_credentials', email: cleanEmail };
+    throw err;
   }
 
   const passwordValid = await user.comparePassword(password);
   if (!passwordValid) {
-    throw new ApiError(401, 'Invalid email or password');
+    const err = new ApiError(401, 'Invalid email or password');
+    err.auditFailure = { actor: toUserDTO(user), reason: 'invalid_credentials', email: user.email };
+    throw err;
   }
 
   if (!user.isActive) {
-    throw new ApiError(403, 'Your account has been deactivated. Please contact an administrator.');
+    const err = new ApiError(
+      403,
+      'Your account has been deactivated. Please contact an administrator.'
+    );
+    err.auditFailure = { actor: toUserDTO(user), reason: 'account_deactivated', email: user.email };
+    throw err;
   }
 
   const token = signAuthToken(user);

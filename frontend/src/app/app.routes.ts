@@ -55,6 +55,14 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/users/users-page.component').then((m) => m.UsersPageComponent),
       },
+      {
+        path: 'activity-logs',
+        canActivate: [adminGuard],
+        loadComponent: () =>
+          import('./features/activity-logs/activity-logs-page.component').then(
+            (m) => m.ActivityLogsPageComponent
+          ),
+      },
       { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
       {
         path: '**',

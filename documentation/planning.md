@@ -26,10 +26,10 @@ Build a full-stack, authenticated Document Management System (DMS) for the **Spr
 
 ### Backend Modules (`backend/src/`)
 - `config/`: `database.js` (Atlas connection, Windows DNS SRV fallback, default category seed), `cloudinary.js` (SDK init & ping), `auth.js` (JWT config, cookie options, allowed origins).
-- `models/`: `User.js`, `Category.js`, `Document.js`.
-- `middleware/`: `authMiddleware.js` (`authenticate`, `authorizeRoles`, CSRF origin check), `rateLimitMiddleware.js` (auth brute-force protection), `uploadMiddleware.js` (Multer temp storage, 10 MB limit, extension/MIME filter), `errorHandler.js` (centralized error mapping + temp file cleanup).
-- `services/`: `authService.js`, `userService.js`, `categoryService.js`, `documentService.js`, `cloudinaryService.js`, `dashboardService.js`.
-- `controllers/` & `routes/`: Thin HTTP adapters for `/api/auth`, `/api/users`, `/api/categories`, `/api/documents`, and `/api/dashboard`.
+- `models/`: `User.js`, `Category.js`, `Document.js`, `AuditLog.js`.
+- `middleware/`: `authMiddleware.js` (`authenticate`, `authorizeRoles`, CSRF origin check, suspicious auth auditing), `rateLimitMiddleware.js` (auth brute-force protection), `uploadMiddleware.js` (Multer temp storage, 10 MB limit, extension/MIME filter), `errorHandler.js` (centralized error mapping + temp file cleanup).
+- `services/`: `authService.js`, `userService.js`, `categoryService.js`, `documentService.js`, `cloudinaryService.js`, `dashboardService.js`, `auditService.js`.
+- `controllers/` & `routes/`: Thin HTTP adapters for `/api/auth`, `/api/users`, `/api/categories`, `/api/documents`, `/api/dashboard`, and `/api/audit-logs`.
 - `scripts/`: `seedAdmin.js` (env-driven Admin bootstrap) and `migrateLegacyDocuments.js` (idempotent schema & index migration).
 
 ---
@@ -84,6 +84,29 @@ Build a full-stack, authenticated Document Management System (DMS) for the **Spr
 - `uploadedBy`: `{ uploadedBy: 1 }`
 - `uploadedAt`: `{ uploadedAt: -1 }`
 - Text index: `{ name: 'text', description: 'text' }`
+
+### D. `AuditLogs` Collection (Immutable)
+| Field | Type | Constraints / Notes |
+|---|---|---|
+| `_id` | ObjectId | Primary key |
+| `user` | ObjectId | Nullable ref `'User'`, indexed |
+| `actorName` | String | Snapshot at event time (default `'Anonymous'`) |
+| `actorEmail` | String | Snapshot lowercase email (nullable) |
+| `actorRole` | String | Enum `['admin', 'user', 'anonymous']` |
+| `action` | String | Required enum (`LOGIN_SUCCESS`, `LOGIN_FAILED`, `LOGOUT_SUCCESS`, `REGISTER_SUCCESS`, `SUSPICIOUS_AUTH`, `DOCUMENT_*`, `CATEGORY_*`, `USER_*`), indexed |
+| `entityType` | String | Required enum `['document', 'category', 'user', 'authentication']`, indexed |
+| `entityId` | ObjectId | Nullable affected resource ObjectId |
+| `entityName` | String | Resource display name snapshot |
+| `description` | String | Required human-readable event summary |
+| `status` | String | Required enum `['success', 'failed']`, indexed |
+| `ipAddress` | String | Sanitized client IP |
+| `userAgent` | String | Sanitized client User-Agent (capped at 300 chars) |
+| `metadata` | Mixed | Sanitized non-sensitive key-value metadata (strips secrets, tokens, passwords, private URLs) |
+| `createdAt` | Date | Immutable timestamp (`default: Date.now`), indexed descending |
+
+**Indexes & Immutability**:
+- `{ createdAt: -1 }`, `{ user: 1, createdAt: -1 }`, `{ entityType: 1, createdAt: -1 }`, `{ action: 1, createdAt: -1 }`, plus `status` single index.
+- Mongoose pre-hooks block `save` on existing docs, `updateOne`, `updateMany`, `replaceOne`, `findOneAndUpdate`, `deleteOne`, `deleteMany`, and `findOneAndDelete` (`403`).
 
 ---
 

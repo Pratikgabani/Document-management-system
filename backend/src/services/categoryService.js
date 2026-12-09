@@ -89,8 +89,13 @@ const updateCategory = async (id, { name, description }) => {
   });
 
   if (duplicate) {
-    throw new ApiError(409, `Category "${duplicate.name}" already exists`);
+    const err = new ApiError(409, `Category "${duplicate.name}" already exists`);
+    err._auditSnapshot = { name: category.name };
+    throw err;
   }
+
+  const previousName = category.name;
+  const previousDescription = category.description;
 
   category.name = cleanName;
   category.description = cleanDescription;
@@ -98,10 +103,15 @@ const updateCategory = async (id, { name, description }) => {
 
   const documentCount = await Document.countDocuments({ category: category._id });
 
-  return {
+  const result = {
     ...category.toObject(),
     documentCount,
   };
+  Object.defineProperty(result, '_auditMeta', {
+    value: { previousName, previousDescription },
+    enumerable: false,
+  });
+  return result;
 };
 
 /**
@@ -119,10 +129,12 @@ const deleteCategory = async (id) => {
 
   const assignedCount = await Document.countDocuments({ category: id });
   if (assignedCount > 0) {
-    throw new ApiError(
+    const err = new ApiError(
       409,
       `Cannot delete category "${category.name}" because ${assignedCount} document(s) are assigned to it`
     );
+    err._auditSnapshot = { name: category.name, assignedCount };
+    throw err;
   }
 
   await Category.deleteOne({ _id: id });

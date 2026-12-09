@@ -133,20 +133,35 @@ const updateUserStatus = async (targetUserId, isActive, actingAdminId) => {
     throw new ApiError(404, 'User not found');
   }
 
+  const snapshot = {
+    targetName: user.name,
+    targetEmail: user.email,
+    previousStatus: user.isActive,
+  };
+
   const isSelf = targetUserId.toString() === actingAdminId.toString();
   if (isSelf && isActive === false) {
-    throw new ApiError(400, 'You cannot deactivate your own account');
+    const err = new ApiError(400, 'You cannot deactivate your own account');
+    err._auditSnapshot = snapshot;
+    throw err;
   }
 
   if (isActive === false) {
-    await ensureNotLastActiveAdmin(user);
+    try {
+      await ensureNotLastActiveAdmin(user);
+    } catch (guardErr) {
+      guardErr._auditSnapshot = snapshot;
+      throw guardErr;
+    }
   }
 
   user.isActive = isActive;
   await user.save();
 
   const documentCount = await Document.countDocuments({ uploadedBy: user._id });
-  return { ...toUserDTO(user), documentCount };
+  const result = { ...toUserDTO(user), documentCount };
+  Object.defineProperty(result, '_auditMeta', { value: snapshot, enumerable: false });
+  return result;
 };
 
 /**
@@ -166,20 +181,35 @@ const updateUserRole = async (targetUserId, role, actingAdminId) => {
     throw new ApiError(404, 'User not found');
   }
 
+  const snapshot = {
+    targetName: user.name,
+    targetEmail: user.email,
+    previousRole: user.role,
+  };
+
   const isSelf = targetUserId.toString() === actingAdminId.toString();
   if (isSelf && role !== 'admin') {
-    throw new ApiError(400, 'You cannot remove your own admin privileges');
+    const err = new ApiError(400, 'You cannot remove your own admin privileges');
+    err._auditSnapshot = snapshot;
+    throw err;
   }
 
   if (role !== 'admin') {
-    await ensureNotLastActiveAdmin(user);
+    try {
+      await ensureNotLastActiveAdmin(user);
+    } catch (guardErr) {
+      guardErr._auditSnapshot = snapshot;
+      throw guardErr;
+    }
   }
 
   user.role = role;
   await user.save();
 
   const documentCount = await Document.countDocuments({ uploadedBy: user._id });
-  return { ...toUserDTO(user), documentCount };
+  const result = { ...toUserDTO(user), documentCount };
+  Object.defineProperty(result, '_auditMeta', { value: snapshot, enumerable: false });
+  return result;
 };
 
 /**
@@ -191,11 +221,23 @@ const updateUser = async (targetUserId, updates, actingAdminId) => {
   }
 
   let updated = null;
+  let roleMeta = null;
+  let statusMeta = null;
+
   if (updates.role !== undefined) {
     updated = await updateUserRole(targetUserId, updates.role, actingAdminId);
+    roleMeta = updated._auditMeta || null;
   }
   if (updates.isActive !== undefined) {
     updated = await updateUserStatus(targetUserId, updates.isActive, actingAdminId);
+    statusMeta = updated._auditMeta || null;
+  }
+
+  if (updated) {
+    Object.defineProperty(updated, '_auditMeta', {
+      value: { roleMeta, statusMeta },
+      enumerable: false,
+    });
   }
   return updated;
 };

@@ -1,6 +1,7 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import {
+  LucideActivity,
   LucideArrowRight,
   LucideCalendar,
   LucideEye,
@@ -12,12 +13,15 @@ import {
   LucideRefreshCw,
   LucideUpload,
 } from '@lucide/angular';
+import { AuditLogItem, getAuditActionLabel } from '../../core/models/audit-log.model';
 import { DashboardStats } from '../../core/models/dashboard.model';
 import { DocumentItem } from '../../core/models/document.model';
+import { AuditLogService } from '../../core/services/audit-log.service';
 import { AuthService } from '../../core/services/auth.service';
 import { DashboardService } from '../../core/services/dashboard.service';
 import { DocumentService } from '../../core/services/document.service';
 import { ToastService } from '../../core/services/toast.service';
+import { ActivityLogDetailsModalComponent } from '../../shared/components/activity-log-details-modal/activity-log-details-modal.component';
 import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog/confirm-dialog.component';
 import { DocumentDetailsModalComponent } from '../../shared/components/document-details-modal/document-details-modal.component';
 import { FileTypeBadgeComponent } from '../../shared/components/file-type-badge/file-type-badge.component';
@@ -26,6 +30,7 @@ import {
   extractApiErrorMessage,
   formatBytes,
   formatDate,
+  formatDateTime,
   getInitials,
 } from '../../shared/utils/formatters';
 
@@ -37,7 +42,9 @@ import {
     FileTypeBadgeComponent,
     FileTypeIconComponent,
     DocumentDetailsModalComponent,
+    ActivityLogDetailsModalComponent,
     ConfirmDialogComponent,
+    LucideActivity,
     LucideFiles,
     LucideCalendar,
     LucideFolder,
@@ -68,12 +75,12 @@ import {
         <div class="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            (click)="loadStats()"
-            [disabled]="loading()"
+            (click)="refreshAll()"
+            [disabled]="loading() || activityLoading()"
             class="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-[13px] font-medium text-[var(--text-secondary)] shadow-xs hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] disabled:opacity-50"
             aria-label="Refresh statistics"
           >
-            <svg lucideRefreshCw [size]="14" [class.animate-spin]="loading()"></svg>
+            <svg lucideRefreshCw [size]="14" [class.animate-spin]="loading() || activityLoading()"></svg>
             <span class="hidden sm:inline">Refresh</span>
           </button>
           <a
@@ -349,6 +356,110 @@ import {
           </div>
         </div>
       }
+
+      @if (authService.isAdmin()) {
+        <!-- Compact Admin Recent Activity Card -->
+        <div class="dms-surface-card overflow-hidden rounded-xl">
+          <div class="flex items-center justify-between border-b border-[var(--border-subtle)] px-5 py-3.5">
+            <div class="flex items-center gap-2">
+              <svg lucideActivity [size]="16" class="text-blue-600 dark:text-blue-400"></svg>
+              <div>
+                <h3 class="text-[15px] font-semibold text-[var(--text-primary)]">Recent Activity</h3>
+                <p class="text-xs text-[var(--text-muted)]">
+                  Latest workspace audit events
+                </p>
+              </div>
+            </div>
+            <a
+              routerLink="/activity-logs"
+              class="inline-flex items-center gap-1 text-xs font-medium text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300"
+            >
+              <span>View all activity</span>
+              <svg lucideArrowRight [size]="13"></svg>
+            </a>
+          </div>
+
+          @if (activityLoading()) {
+            <div class="space-y-2 p-4">
+              @for (row of [1, 2, 3]; track row) {
+                <div class="h-11 animate-pulse rounded-lg bg-[var(--bg-subtle)]"></div>
+              }
+            </div>
+          } @else if (activityError()) {
+            <div class="flex items-center justify-between gap-3 px-5 py-4 text-xs">
+              <span class="text-rose-700 dark:text-rose-400">{{ activityError() }}</span>
+              <button
+                type="button"
+                (click)="loadRecentActivity()"
+                class="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
+              >
+                Retry
+              </button>
+            </div>
+          } @else if (recentActivity().length === 0) {
+            <p class="px-5 py-8 text-center text-xs text-[var(--text-muted)]">
+              No recent activity recorded yet.
+            </p>
+          } @else {
+            <div class="divide-y divide-[var(--border-subtle)]">
+              @for (item of recentActivity(); track item._id) {
+                <button
+                  type="button"
+                  (click)="selectedActivityLog.set(item)"
+                  class="flex w-full flex-col gap-2 px-5 py-3 text-left transition-colors hover:bg-[var(--bg-hover)] sm:flex-row sm:items-center sm:justify-between"
+                >
+                  <div class="flex min-w-0 items-center gap-3">
+                    <span
+                      class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-[10px] font-semibold"
+                      [class]="
+                        item.actorRole === 'admin'
+                          ? 'bg-blue-600 text-white'
+                          : 'bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200'
+                      "
+                    >
+                      {{ getInitials(item.actorName) }}
+                    </span>
+                    <div class="min-w-0">
+                      <div class="flex flex-wrap items-center gap-2 text-[13px]">
+                        <span class="font-semibold text-[var(--text-primary)]">{{ item.actorName }}</span>
+                        <span class="rounded border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--text-secondary)]">
+                          {{ getAuditActionLabel(item.action) }}
+                        </span>
+                        @if (item.entityName) {
+                          <span class="truncate text-xs text-[var(--text-muted)]">
+                            {{ item.entityName }}
+                          </span>
+                        }
+                      </div>
+                      <p class="mt-0.5 truncate text-xs text-[var(--text-muted)]">{{ item.description }}</p>
+                    </div>
+                  </div>
+
+                  <div class="flex shrink-0 items-center justify-between gap-3 sm:justify-end">
+                    <span class="text-xs tabular-nums text-[var(--text-muted)]">
+                      {{ formatDateTime(item.createdAt) }}
+                    </span>
+                    <span
+                      class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium"
+                      [class]="
+                        item.status === 'success'
+                          ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
+                          : 'bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300'
+                      "
+                    >
+                      <span
+                        class="h-1.5 w-1.5 rounded-full"
+                        [class]="item.status === 'success' ? 'bg-emerald-500' : 'bg-rose-500'"
+                      ></span>
+                      {{ item.status === 'success' ? 'Success' : 'Failed' }}
+                    </span>
+                  </div>
+                </button>
+              }
+            </div>
+          }
+        </div>
+      }
     </div>
 
     <app-document-details-modal
@@ -357,6 +468,11 @@ import {
       [canDelete]="selectedDocument() ? canDelete(selectedDocument()!) : false"
       (deleteRequested)="selectedDocument.set(null); promptDelete($event)"
       (closed)="selectedDocument.set(null)"
+    />
+
+    <app-activity-log-details-modal
+      [log]="selectedActivityLog()"
+      (closed)="selectedActivityLog.set(null)"
     />
 
     <app-confirm-dialog
@@ -375,11 +491,16 @@ export class DashboardPageComponent implements OnInit {
   readonly authService = inject(AuthService);
   private readonly dashboardService = inject(DashboardService);
   private readonly documentService = inject(DocumentService);
+  private readonly auditLogService = inject(AuditLogService);
   private readonly toast = inject(ToastService);
 
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);
   readonly stats = signal<DashboardStats | null>(null);
+  readonly recentActivity = signal<AuditLogItem[]>([]);
+  readonly activityLoading = signal(false);
+  readonly activityError = signal<string | null>(null);
+  readonly selectedActivityLog = signal<AuditLogItem | null>(null);
   readonly selectedDocument = signal<DocumentItem | null>(null);
   readonly expandPreviewModal = signal(false);
   readonly docToDelete = signal<DocumentItem | null>(null);
@@ -387,7 +508,9 @@ export class DashboardPageComponent implements OnInit {
 
   readonly formatBytes = formatBytes;
   readonly formatDate = formatDate;
+  readonly formatDateTime = formatDateTime;
   readonly getInitials = getInitials;
+  readonly getAuditActionLabel = getAuditActionLabel;
 
   canDelete(doc: DocumentItem): boolean {
     if (this.authService.isAdmin()) return true;
@@ -432,6 +555,31 @@ export class DashboardPageComponent implements OnInit {
 
   ngOnInit(): void {
     this.loadStats();
+    if (this.authService.isAdmin()) {
+      this.loadRecentActivity();
+    }
+  }
+
+  refreshAll(): void {
+    this.loadStats();
+    if (this.authService.isAdmin()) {
+      this.loadRecentActivity();
+    }
+  }
+
+  loadRecentActivity(): void {
+    this.activityLoading.set(true);
+    this.activityError.set(null);
+    this.auditLogService.getAuditLogs({ page: 1, limit: 5, order: 'desc' }).subscribe({
+      next: (res) => {
+        this.recentActivity.set(res.data);
+        this.activityLoading.set(false);
+      },
+      error: (err) => {
+        this.activityLoading.set(false);
+        this.activityError.set(extractApiErrorMessage(err, 'Failed to load recent activity.'));
+      },
+    });
   }
 
   loadStats(): void {

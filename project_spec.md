@@ -315,6 +315,23 @@ Use a consistent JSON response structure and centralized error handling. The fol
 
 Use the user-management endpoints in Section 4.5.
 
+### Audit logs
+
+| Method | Endpoint | Purpose | Access |
+|---|---|---|---|
+| GET | `/api/audit-logs` | Search, filter, and paginate immutable activity logs | Admin |
+
+Tracked audit events:
+- **Authentication**: `LOGIN_SUCCESS`, `LOGIN_FAILED`, `LOGOUT_SUCCESS`, `REGISTER_SUCCESS`, `SUSPICIOUS_AUTH` (nullable `user` for unauthenticated/failed logins; never stores passwords, tokens, or cookies).
+- **Documents**: `DOCUMENT_UPLOAD`, `DOCUMENT_DOWNLOAD` (recorded when authorized stream delivery begins), `DOCUMENT_DELETE` (recorded only after deletion outcome is established; resource metadata captured beforehand), plus `DOCUMENT_UPDATE` and `DOCUMENT_CATEGORY_CHANGE` in schema.
+- **Categories**: `CATEGORY_CREATE`, `CATEGORY_UPDATE`, `CATEGORY_DELETE`.
+- **User management**: `USER_ACTIVATE`, `USER_DEACTIVATE`, `USER_ROLE_CHANGE`, `USER_UPDATE`.
+
+Security and immutability rules:
+- `AuditLog` documents reject application-level updates and deletions via Mongoose middleware hooks and have no `POST`, `PUT`, `PATCH`, or `DELETE` API routes.
+- Metadata is recursively sanitized before persistence to strip passwords, tokens, cookies, API secrets, and private storage URLs.
+- Only verified Admin identities can query `GET /api/audit-logs`; regular users receive `403`.
+
 ### API quality requirements
 
 - Use appropriate HTTP status codes (200, 201, 400, 401, 403, 404, 409, 413, 415, 500).
@@ -431,7 +448,8 @@ document-management-system/
 │   │   ├── models/
 │   │   │   ├── User.js
 │   │   │   ├── Document.js
-│   │   │   └── Category.js
+│   │   │   ├── Category.js
+│   │   │   └── AuditLog.js
 │   │   ├── controllers/
 │   │   ├── services/
 │   │   ├── routes/
@@ -487,10 +505,11 @@ Test real behavior, not only whether the server starts.
 - Reject duplicate category names.
 - Prevent deletion of categories currently in use.
 
-### Dashboard and users
+### Dashboard, users, and audit logs
 - Verify statistics against actual database records.
 - Verify user list and status management are Admin-only.
 - Verify the last active Admin cannot accidentally be removed/deactivated.
+- Verify Admin audit log listing, filtering, search, date ranges, immutability, and regular-user `403` rejection.
 
 ### Frontend and production build
 - Verify login, registration, logout, route guards, and session handling.

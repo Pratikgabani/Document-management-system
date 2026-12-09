@@ -177,3 +177,69 @@ Supports two authenticated modes:
 
 ### `DELETE /api/documents/:id`
 Allowed for `admin` (any document) or `user` (`doc.uploadedBy === req.user._id`; `403` otherwise). Deletes from Cloudinary first, then MongoDB.
+
+---
+
+## 7. Audit Logs API *(Admin Only)*
+
+Audit logs are strictly **immutable** at the model layer and read-only over HTTP (`POST`, `PUT`, `PATCH`, and `DELETE` endpoints are intentionally omitted and return `404`).
+
+### `GET /api/audit-logs`
+Lists activity and security audit logs ordered newest-first (`createdAt: -1` default) with server-side filtering and pagination.
+
+- **Access**: Authenticated `admin` only (`401` unauthenticated, `403` regular user or deactivated account).
+- **Query Parameters**:
+  - `page` (optional, default `1`): Positive integer page number (`400` if invalid).
+  - `limit` (optional, default `20`, max `100`): Positive integer page size capped at `100` (`400` if invalid).
+  - `order` (optional, default `desc`): `desc` (newest first) or `asc`.
+  - `search` (optional): Case-insensitive regex-escaped match on `actorName` or `actorEmail`.
+  - `action` (optional): Enum value (`LOGIN_SUCCESS`, `LOGIN_FAILED`, `LOGOUT_SUCCESS`, `REGISTER_SUCCESS`, `SUSPICIOUS_AUTH`, `DOCUMENT_UPLOAD`, `DOCUMENT_DOWNLOAD`, `DOCUMENT_DELETE`, `DOCUMENT_UPDATE`, `DOCUMENT_CATEGORY_CHANGE`, `CATEGORY_CREATE`, `CATEGORY_UPDATE`, `CATEGORY_DELETE`, `USER_ACTIVATE`, `USER_DEACTIVATE`, `USER_ROLE_CHANGE`, `USER_UPDATE`).
+  - `entityType` (optional): `document`, `category`, `user`, or `authentication`.
+  - `status` (optional): `success` or `failed`.
+  - `user` (optional): MongoDB ObjectId of actor (`400` if malformed).
+  - `startDate` / `endDate` (optional): ISO date/timestamp range (`YYYY-MM-DD` expands inclusively from `00:00:00.000Z` to `23:59:59.999Z`; returns `400` on invalid dates or `startDate > endDate`).
+
+**Response (`200 OK`)**:
+```json
+{
+  "success": true,
+  "data": [
+    {
+      "_id": "6760...",
+      "user": {
+        "_id": "6758...",
+        "name": "System Administrator",
+        "email": "admin@example.com",
+        "role": "admin"
+      },
+      "actorName": "System Administrator",
+      "actorEmail": "admin@example.com",
+      "actorRole": "admin",
+      "action": "DOCUMENT_UPLOAD",
+      "entityType": "document",
+      "entityId": "675f...",
+      "entityName": "Q4 Vendor Agreement",
+      "description": "Uploaded document \"Q4 Vendor Agreement\" (PDF)",
+      "status": "success",
+      "ipAddress": "::1",
+      "userAgent": "Mozilla/5.0...",
+      "metadata": {
+        "fileType": "PDF",
+        "fileSize": 102400,
+        "originalFileName": "agreement.pdf",
+        "categoryName": "Contracts"
+      },
+      "createdAt": "2026-12-09T19:45:00.000Z"
+    }
+  ],
+  "pagination": {
+    "totalRecords": 1,
+    "totalPages": 1,
+    "currentPage": 1,
+    "limit": 20,
+    "hasNextPage": false,
+    "hasPrevPage": false
+  },
+  "totalRecords": 1
+}
+```

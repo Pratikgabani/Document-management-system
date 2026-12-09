@@ -289,6 +289,10 @@ const getDocumentFileStream = async (id, { inline = false } = {}) => {
   return {
     stream,
     contentLength,
+    documentId: doc._id,
+    documentName: doc.name,
+    fileType: doc.fileType,
+    fileSize: doc.fileSize,
     mimeType: doc.mimeType || 'application/octet-stream',
     originalFileName: doc.originalFileName,
     disposition: inline ? 'inline' : 'attachment',
@@ -309,25 +313,46 @@ const deleteDocument = async (id, user) => {
     throw new ApiError(404, 'Document not found');
   }
 
+  const docSnapshot = {
+    _id: doc._id,
+    name: doc.name,
+    originalFileName: doc.originalFileName,
+    fileType: doc.fileType,
+    fileSize: doc.fileSize,
+  };
+
   const isAdmin = user && user.role === 'admin';
   const isOwner = user && doc.uploadedBy && doc.uploadedBy.toString() === user._id.toString();
   if (!isAdmin && !isOwner) {
-    throw new ApiError(403, 'You are only authorized to delete documents you uploaded');
+    const err = new ApiError(403, 'You are only authorized to delete documents you uploaded');
+    err._auditSnapshot = docSnapshot;
+    throw err;
   }
 
-  const cloudResult = await deleteDocumentAsset({
-    cloudinaryPublicId: doc.cloudinaryPublicId,
-    cloudinaryResourceType: doc.cloudinaryResourceType,
-    cloudinaryDeliveryType: doc.cloudinaryDeliveryType,
-  });
+  let cloudResult;
+  try {
+    cloudResult = await deleteDocumentAsset({
+      cloudinaryPublicId: doc.cloudinaryPublicId,
+      cloudinaryResourceType: doc.cloudinaryResourceType,
+      cloudinaryDeliveryType: doc.cloudinaryDeliveryType,
+    });
+  } catch (cloudErr) {
+    cloudErr._auditSnapshot = docSnapshot;
+    throw cloudErr;
+  }
 
   await Document.deleteOne({ _id: doc._id });
 
-  return {
+  const result = {
     deletedId: doc._id,
     name: doc.name,
     cloudStatus: cloudResult.status,
   };
+  Object.defineProperty(result, '_auditSnapshot', {
+    value: docSnapshot,
+    enumerable: false,
+  });
+  return result;
 };
 
 /**
