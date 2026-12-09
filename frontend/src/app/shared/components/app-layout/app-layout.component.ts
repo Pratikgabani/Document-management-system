@@ -18,6 +18,7 @@ import {
 import { filter } from 'rxjs';
 import { AuthService } from '../../../core/services/auth.service';
 import { ToastService } from '../../../core/services/toast.service';
+import { ThemeToggleComponent } from '../theme-toggle/theme-toggle.component';
 
 @Component({
   selector: 'app-layout',
@@ -27,6 +28,7 @@ import { ToastService } from '../../../core/services/toast.service';
     RouterLink,
     RouterLinkActive,
     FormsModule,
+    ThemeToggleComponent,
     LucideFileText,
     LucideLayoutDashboard,
     LucideFiles,
@@ -41,35 +43,35 @@ import { ToastService } from '../../../core/services/toast.service';
     LucideUser,
   ],
   template: `
-    <div class="flex min-h-screen bg-slate-50 text-slate-900">
+    <div class="flex min-h-screen bg-[var(--bg-app)] text-[var(--text-primary)]">
       <!-- Mobile backdrop -->
       @if (mobileMenuOpen()) {
         <div
-          class="fixed inset-0 z-30 bg-slate-900/40 lg:hidden"
+          class="fixed inset-0 z-30 bg-slate-900/40 dark:bg-black/65 lg:hidden"
           (click)="mobileMenuOpen.set(false)"
         ></div>
       }
 
       <!-- Sidebar -->
       <aside
-        class="fixed inset-y-0 left-0 z-40 flex h-dvh w-64 shrink-0 flex-col border-r border-slate-200 bg-white transition-transform duration-200 lg:sticky lg:top-0 lg:h-screen lg:translate-x-0"
+        class="fixed inset-y-0 left-0 z-40 flex h-dvh w-64 shrink-0 flex-col border-r border-[var(--border-subtle)] bg-[var(--bg-surface)] transition-[transform,background-color,border-color] duration-200 lg:sticky lg:top-0 lg:h-screen lg:translate-x-0"
         [class.-translate-x-full]="!mobileMenuOpen()"
         [class.translate-x-0]="mobileMenuOpen()"
       >
-        <div class="flex h-16 shrink-0 items-center justify-between border-b border-slate-200 px-5">
+        <div class="flex h-16 shrink-0 items-center justify-between border-b border-[var(--border-subtle)] px-5">
           <a routerLink="/dashboard" class="flex items-center gap-2.5">
             <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-600 text-white shadow-xs">
               <svg lucideFileText [size]="18"></svg>
             </div>
             <div>
-              <span class="block text-base font-bold tracking-tight text-slate-900">DocVault</span>
-              <span class="block text-[11px] font-medium text-slate-500">Document Cloud</span>
+              <span class="block text-base font-bold tracking-tight text-[var(--text-primary)]">DocVault</span>
+              <span class="block text-[11px] font-medium text-[var(--text-muted)]">Document Cloud</span>
             </div>
           </a>
           <button
             type="button"
             (click)="mobileMenuOpen.set(false)"
-            class="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 lg:hidden"
+            class="rounded-lg p-1.5 text-[var(--text-muted)] hover:bg-[var(--bg-hover)] lg:hidden"
             aria-label="Close sidebar"
           >
             <svg lucideX [size]="18"></svg>
@@ -77,15 +79,15 @@ import { ToastService } from '../../../core/services/toast.service';
         </div>
 
         <nav class="flex-1 min-h-0 space-y-1 overflow-y-auto px-3 py-4">
-          <p class="px-3 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+          <p class="px-3 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
             Workspace
           </p>
 
           <a
             routerLink="/dashboard"
-            routerLinkActive="bg-blue-50 text-blue-700 font-semibold"
+            routerLinkActive="bg-blue-50 text-blue-700 font-semibold dark:bg-blue-500/15 dark:text-blue-400"
             (click)="mobileMenuOpen.set(false)"
-            class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900"
+            class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
           >
             <svg lucideLayoutDashboard [size]="18"></svg>
             <span>Dashboard</span>
@@ -93,9 +95,9 @@ import { ToastService } from '../../../core/services/toast.service';
 
           <a
             routerLink="/documents"
-            routerLinkActive="bg-blue-50 text-blue-700 font-semibold"
+            routerLinkActive="bg-blue-50 text-blue-700 font-semibold dark:bg-blue-500/15 dark:text-blue-400"
             (click)="mobileMenuOpen.set(false)"
-            class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900"
+            class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
           >
             <svg lucideFiles [size]="18"></svg>
             <span>All Documents</span>
@@ -103,9 +105,9 @@ import { ToastService } from '../../../core/services/toast.service';
 
           <a
             routerLink="/upload"
-            routerLinkActive="bg-blue-50 text-blue-700 font-semibold"
+            routerLinkActive="bg-blue-50 text-blue-700 font-semibold dark:bg-blue-500/15 dark:text-blue-400"
             (click)="mobileMenuOpen.set(false)"
-            class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900"
+            class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
           >
             <svg lucideUpload [size]="18"></svg>
             <span>Upload Document</span>
@@ -113,15 +115,15 @@ import { ToastService } from '../../../core/services/toast.service';
 
           @if (authService.isAdmin()) {
             <div class="pt-4">
-              <p class="px-3 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+              <p class="px-3 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
                 Administration
               </p>
 
               <a
                 routerLink="/categories"
-                routerLinkActive="bg-blue-50 text-blue-700 font-semibold"
+                routerLinkActive="bg-blue-50 text-blue-700 font-semibold dark:bg-blue-500/15 dark:text-blue-400"
                 (click)="mobileMenuOpen.set(false)"
-                class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900"
+                class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
               >
                 <svg lucideFolder [size]="18"></svg>
                 <span>Categories</span>
@@ -129,9 +131,9 @@ import { ToastService } from '../../../core/services/toast.service';
 
               <a
                 routerLink="/users"
-                routerLinkActive="bg-blue-50 text-blue-700 font-semibold"
+                routerLinkActive="bg-blue-50 text-blue-700 font-semibold dark:bg-blue-500/15 dark:text-blue-400"
                 (click)="mobileMenuOpen.set(false)"
-                class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900"
+                class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
               >
                 <svg lucideUsers [size]="18"></svg>
                 <span>User Management</span>
@@ -140,16 +142,21 @@ import { ToastService } from '../../../core/services/toast.service';
           }
         </nav>
 
-        <!-- Authenticated User Card -->
-        @if (authService.currentUser(); as user) {
-          <div class="mt-auto shrink-0 border-t border-slate-200 p-4">
-            <div class="flex items-center gap-3 rounded-xl bg-slate-50 p-3 border border-slate-200/70">
+        <!-- Theme Toggle & Authenticated User Card -->
+        <div class="mt-auto shrink-0 border-t border-[var(--border-subtle)] p-4">
+          <div class="mb-3">
+            <app-theme-toggle variant="segmented" />
+          </div>
+
+          @if (authService.currentUser(); as user) {
+            <div class="flex items-center gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-3">
               <div
                 class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-bold"
-                [class.bg-blue-600]="user.role === 'admin'"
-                [class.text-white]="user.role === 'admin'"
-                [class.bg-slate-200]="user.role !== 'admin'"
-                [class.text-slate-700]="user.role !== 'admin'"
+                [class]="
+                  user.role === 'admin'
+                    ? 'bg-blue-600 text-white'
+                    : 'bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200'
+                "
               >
                 @if (user.role === 'admin') {
                   <svg lucideShield [size]="16"></svg>
@@ -159,47 +166,48 @@ import { ToastService } from '../../../core/services/toast.service';
               </div>
               <div class="min-w-0 flex-1">
                 <div class="flex items-center gap-1.5">
-                  <p class="truncate text-sm font-semibold text-slate-900">{{ user.name }}</p>
+                  <p class="truncate text-sm font-semibold text-[var(--text-primary)]">{{ user.name }}</p>
                   <span
                     class="rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase"
-                    [class.bg-blue-100]="user.role === 'admin'"
-                    [class.text-blue-700]="user.role === 'admin'"
-                    [class.bg-slate-200]="user.role !== 'admin'"
-                    [class.text-slate-700]="user.role !== 'admin'"
+                    [class]="
+                      user.role === 'admin'
+                        ? 'bg-blue-100 text-blue-700 dark:bg-blue-500/20 dark:text-blue-300'
+                        : 'bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200'
+                    "
                   >
                     {{ user.role }}
                   </span>
                 </div>
-                <p class="truncate text-xs text-slate-500">{{ user.email }}</p>
+                <p class="truncate text-xs text-[var(--text-muted)]">{{ user.email }}</p>
               </div>
             </div>
 
             <button
               type="button"
               (click)="onLogout()"
-              class="mt-2.5 flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100 hover:text-slate-900"
+              class="mt-2.5 flex w-full items-center justify-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-sm font-medium text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
             >
               <svg lucideLogOut [size]="15"></svg>
               <span>Sign Out</span>
             </button>
-          </div>
-        }
+          }
+        </div>
       </aside>
 
       <!-- Main Column -->
       <div class="flex min-w-0 flex-1 flex-col">
         <!-- Top Navigation -->
-        <header class="sticky top-0 z-20 flex h-16 items-center justify-between gap-4 border-b border-slate-200 bg-white/95 px-4 backdrop-blur-xs sm:px-6">
+        <header class="sticky top-0 z-20 flex h-16 items-center justify-between gap-4 border-b border-[var(--border-subtle)] bg-white/95 dark:bg-[#111827]/95 px-4 backdrop-blur-xs sm:px-6">
           <div class="flex items-center gap-3 min-w-0">
             <button
               type="button"
               (click)="mobileMenuOpen.set(true)"
-              class="rounded-lg p-2 text-slate-500 hover:bg-slate-100 lg:hidden"
+              class="rounded-lg p-2 text-[var(--text-muted)] hover:bg-[var(--bg-hover)] lg:hidden"
               aria-label="Open menu"
             >
               <svg lucideMenu [size]="20"></svg>
             </button>
-            <h1 class="truncate text-lg font-semibold text-slate-900">{{ pageTitle() }}</h1>
+            <h1 class="truncate text-lg font-semibold text-[var(--text-primary)]">{{ pageTitle() }}</h1>
           </div>
 
           <div class="flex items-center gap-3">
@@ -207,14 +215,14 @@ import { ToastService } from '../../../core/services/toast.service';
               <svg
                 lucideSearch
                 [size]="16"
-                class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-slate-400"
+                class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-[var(--text-muted)]"
               ></svg>
               <input
                 type="search"
                 [(ngModel)]="quickSearchTerm"
                 name="quickSearch"
                 placeholder="Search documents..."
-                class="w-56 rounded-xl border border-slate-200 bg-slate-50 py-1.5 pr-3 pl-9 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 lg:w-72"
+                class="w-56 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] py-1.5 pr-3 pl-9 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-blue-500 focus:bg-[var(--bg-input)] focus:outline-none focus:ring-2 focus:ring-blue-500/20 lg:w-72"
               />
             </form>
 

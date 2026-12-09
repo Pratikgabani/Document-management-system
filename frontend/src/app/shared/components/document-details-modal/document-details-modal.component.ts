@@ -55,29 +55,29 @@ import { FileTypeBadgeComponent } from '../file-type-badge/file-type-badge.compo
   template: `
     @if (document(); as doc) {
       <div
-        class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-3 sm:p-4 backdrop-blur-[1px]"
+        class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 dark:bg-black/70 p-3 sm:p-4 backdrop-blur-[1px]"
         role="dialog"
         aria-modal="true"
       >
         <div
-          class="flex max-h-[92vh] w-full flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
+          class="flex max-h-[92vh] w-full flex-col overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-2xl"
           [class.max-w-5xl]="expandedPreview()"
           [class.max-w-4xl]="!expandedPreview()"
         >
           <!-- Header -->
-          <div class="flex items-start justify-between gap-4 border-b border-slate-200 px-5 py-4 sm:px-6">
+          <div class="flex items-start justify-between gap-4 border-b border-[var(--border-subtle)] px-5 py-4 sm:px-6">
             <div class="min-w-0">
               <div class="flex flex-wrap items-center gap-2.5">
-                <h2 class="truncate text-lg font-semibold text-slate-900">{{ doc.name }}</h2>
+                <h2 class="truncate text-lg font-semibold text-[var(--text-primary)]">{{ doc.name }}</h2>
                 <app-file-type-badge [fileType]="doc.fileType" />
               </div>
-              <p class="mt-0.5 truncate text-xs text-slate-500">{{ doc.originalFileName }}</p>
+              <p class="mt-0.5 truncate text-xs text-[var(--text-muted)]">{{ doc.originalFileName }}</p>
             </div>
             <div class="flex items-center gap-2 shrink-0">
               <button
                 type="button"
                 (click)="expandedPreview.set(!expandedPreview())"
-                class="hidden sm:inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                class="hidden sm:inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-xs font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
               >
                 <svg lucideMaximize2 [size]="14"></svg>
                 <span>{{ expandedPreview() ? 'Show Metadata' : 'Expand Preview' }}</span>
@@ -94,7 +94,7 @@ import { FileTypeBadgeComponent } from '../file-type-badge/file-type-badge.compo
               <button
                 type="button"
                 (click)="closeModal()"
-                class="rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+                class="rounded-lg p-2 text-[var(--text-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
                 aria-label="Close details"
               >
                 <svg lucideX [size]="18"></svg>
@@ -110,62 +110,62 @@ import { FileTypeBadgeComponent } from '../file-type-badge/file-type-badge.compo
             <!-- Metadata Panel -->
             @if (!expandedPreview()) {
               <div class="space-y-4 lg:col-span-2">
-                <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-3.5">
-                  <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                <div class="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-4 space-y-3.5">
+                  <h3 class="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
                     Document Metadata
                   </h3>
 
                   <div class="flex items-start gap-2.5">
-                    <svg lucideFolder [size]="16" class="mt-0.5 shrink-0 text-slate-400"></svg>
+                    <svg lucideFolder [size]="16" class="mt-0.5 shrink-0 text-[var(--text-muted)]"></svg>
                     <div>
-                      <p class="text-xs text-slate-500">Category</p>
-                      <p class="text-sm font-medium text-slate-900">{{ doc.category?.name || 'Uncategorized' }}</p>
+                      <p class="text-xs text-[var(--text-muted)]">Category</p>
+                      <p class="text-sm font-medium text-[var(--text-primary)]">{{ doc.category?.name || 'Uncategorized' }}</p>
                     </div>
                   </div>
 
                   <div class="flex items-start gap-2.5">
-                    <svg lucideUser [size]="16" class="mt-0.5 shrink-0 text-slate-400"></svg>
+                    <svg lucideUser [size]="16" class="mt-0.5 shrink-0 text-[var(--text-muted)]"></svg>
                     <div class="min-w-0">
-                      <p class="text-xs text-slate-500">Uploaded By</p>
-                      <p class="text-sm font-medium text-slate-900">{{ doc.uploadedBy?.name || 'Unknown' }}</p>
+                      <p class="text-xs text-[var(--text-muted)]">Uploaded By</p>
+                      <p class="text-sm font-medium text-[var(--text-primary)]">{{ doc.uploadedBy?.name || 'Unknown' }}</p>
                       @if (doc.uploadedBy?.email) {
-                        <p class="truncate text-xs text-slate-500">{{ doc.uploadedBy?.email }}</p>
+                        <p class="truncate text-xs text-[var(--text-muted)]">{{ doc.uploadedBy?.email }}</p>
                       }
                     </div>
                   </div>
 
                   <div class="flex items-start gap-2.5">
-                    <svg lucideCalendar [size]="16" class="mt-0.5 shrink-0 text-slate-400"></svg>
+                    <svg lucideCalendar [size]="16" class="mt-0.5 shrink-0 text-[var(--text-muted)]"></svg>
                     <div>
-                      <p class="text-xs text-slate-500">Upload Date</p>
-                      <p class="text-sm font-medium text-slate-900">{{ formatDateTime(doc.uploadedAt) }}</p>
+                      <p class="text-xs text-[var(--text-muted)]">Upload Date</p>
+                      <p class="text-sm font-medium text-[var(--text-primary)]">{{ formatDateTime(doc.uploadedAt) }}</p>
                     </div>
                   </div>
 
                   <div class="flex items-start gap-2.5">
-                    <svg lucideHardDrive [size]="16" class="mt-0.5 shrink-0 text-slate-400"></svg>
+                    <svg lucideHardDrive [size]="16" class="mt-0.5 shrink-0 text-[var(--text-muted)]"></svg>
                     <div>
-                      <p class="text-xs text-slate-500">File Size</p>
-                      <p class="text-sm font-medium text-slate-900">{{ formatBytes(doc.fileSize) }}</p>
+                      <p class="text-xs text-[var(--text-muted)]">File Size</p>
+                      <p class="text-sm font-medium text-[var(--text-primary)]">{{ formatBytes(doc.fileSize) }}</p>
                     </div>
                   </div>
 
                   <div class="flex items-start gap-2.5">
-                    <svg lucideShield [size]="16" class="mt-0.5 shrink-0 text-slate-400"></svg>
+                    <svg lucideShield [size]="16" class="mt-0.5 shrink-0 text-[var(--text-muted)]"></svg>
                     <div class="min-w-0">
-                      <p class="text-xs text-slate-500">SHA-256 Checksum</p>
-                      <p class="truncate font-mono text-xs text-slate-600" [title]="doc.checksum">
+                      <p class="text-xs text-[var(--text-muted)]">SHA-256 Checksum</p>
+                      <p class="truncate font-mono text-xs text-[var(--text-secondary)]" [title]="doc.checksum">
                         {{ doc.checksum }}
                       </p>
                     </div>
                   </div>
                 </div>
 
-                <div class="rounded-xl border border-slate-200 bg-white p-4">
-                  <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                <div class="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
+                  <h3 class="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
                     Description
                   </h3>
-                  <p class="mt-2 text-sm leading-relaxed text-slate-700 whitespace-pre-line">
+                  <p class="mt-2 text-sm leading-relaxed text-[var(--text-secondary)] whitespace-pre-line">
                     {{ doc.description || 'No description provided for this document.' }}
                   </p>
                 </div>
@@ -174,33 +174,33 @@ import { FileTypeBadgeComponent } from '../file-type-badge/file-type-badge.compo
 
             <!-- Inline Preview Panel -->
             <div
-              class="flex flex-col rounded-xl border border-slate-200 bg-slate-50 min-h-[380px]"
+              class="flex flex-col rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] min-h-[380px]"
               [class.lg:col-span-3]="!expandedPreview()"
             >
-              <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-white px-4 py-2.5 rounded-t-xl">
-                <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">
+              <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2.5 rounded-t-xl">
+                <span class="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
                   Document Preview
                 </span>
 
                 <div class="flex items-center gap-2">
                   @if (previewInfo()?.previewMode === 'image' && rawObjectUrl()) {
-                    <div class="inline-flex items-center rounded-lg border border-slate-200 bg-slate-50 p-0.5">
+                    <div class="inline-flex items-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-0.5">
                       <button
                         type="button"
                         [disabled]="imageZoom() <= 50"
                         (click)="adjustZoom(-25)"
-                        class="rounded p-1 text-slate-600 hover:bg-white disabled:opacity-40"
+                        class="rounded p-1 text-[var(--text-secondary)] hover:bg-[var(--bg-surface)] disabled:opacity-40"
                         title="Zoom Out"
                         aria-label="Zoom Out"
                       >
                         <svg lucideZoomOut [size]="14"></svg>
                       </button>
-                      <span class="px-2 text-xs font-medium text-slate-700">{{ imageZoom() }}%</span>
+                      <span class="px-2 text-xs font-medium text-[var(--text-secondary)]">{{ imageZoom() }}%</span>
                       <button
                         type="button"
                         [disabled]="imageZoom() >= 250"
                         (click)="adjustZoom(25)"
-                        class="rounded p-1 text-slate-600 hover:bg-white disabled:opacity-40"
+                        class="rounded p-1 text-[var(--text-secondary)] hover:bg-[var(--bg-surface)] disabled:opacity-40"
                         title="Zoom In"
                         aria-label="Zoom In"
                       >
@@ -209,7 +209,7 @@ import { FileTypeBadgeComponent } from '../file-type-badge/file-type-badge.compo
                       <button
                         type="button"
                         (click)="imageZoom.set(100)"
-                        class="rounded p-1 text-slate-600 hover:bg-white"
+                        class="rounded p-1 text-[var(--text-secondary)] hover:bg-[var(--bg-surface)]"
                         title="Reset Zoom"
                         aria-label="Reset Zoom"
                       >
@@ -222,7 +222,7 @@ import { FileTypeBadgeComponent } from '../file-type-badge/file-type-badge.compo
                     <button
                       type="button"
                       (click)="openPdfInNewTab()"
-                      class="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                      class="inline-flex items-center gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 text-xs font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
                     >
                       <svg lucideExternalLink [size]="13"></svg>
                       <span>Open Tab</span>
@@ -233,7 +233,7 @@ import { FileTypeBadgeComponent } from '../file-type-badge/file-type-badge.compo
                     <button
                       type="button"
                       (click)="reloadPreview()"
-                      class="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs font-medium text-slate-600 hover:bg-slate-50"
+                      class="inline-flex items-center gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 py-1 text-xs font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
                       title="Refresh Preview"
                     >
                       <svg lucideRefreshCw [size]="13"></svg>
@@ -244,19 +244,19 @@ import { FileTypeBadgeComponent } from '../file-type-badge/file-type-badge.compo
 
               <div class="flex flex-1 items-center justify-center overflow-auto p-3">
                 @if (previewLoading()) {
-                  <div class="flex flex-col items-center gap-2 py-12 text-slate-500">
-                    <span class="h-7 w-7 animate-spin rounded-full border-2 border-slate-200 border-t-blue-600"></span>
+                  <div class="flex flex-col items-center gap-2 py-12 text-[var(--text-muted)]">
+                    <span class="h-7 w-7 animate-spin rounded-full border-2 border-[var(--border-subtle)] border-t-blue-600 dark:border-t-blue-400"></span>
                     <span class="text-xs font-medium">Loading secure preview...</span>
                   </div>
                 } @else if (previewError()) {
                   <div class="max-w-xs text-center py-10">
-                    <p class="text-sm font-medium text-rose-700">Preview failed to load</p>
-                    <p class="mt-1 text-xs text-slate-500">{{ previewError() }}</p>
+                    <p class="text-sm font-medium text-rose-700 dark:text-rose-400">Preview failed to load</p>
+                    <p class="mt-1 text-xs text-[var(--text-muted)]">{{ previewError() }}</p>
                     <div class="mt-4 flex flex-wrap items-center justify-center gap-2">
                       <button
                         type="button"
                         (click)="reloadPreview()"
-                        class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100"
+                        class="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-xs font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
                       >
                         <svg lucideRefreshCw [size]="14"></svg>
                         Retry
@@ -273,13 +273,13 @@ import { FileTypeBadgeComponent } from '../file-type-badge/file-type-badge.compo
                   </div>
                 } @else if (!isPreviewable(doc)) {
                   <div class="max-w-xs text-center py-10">
-                    <div class="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-slate-100 text-slate-500">
+                    <div class="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-slate-200/70 dark:bg-slate-800 text-[var(--text-muted)]">
                       <svg lucideFileText [size]="24"></svg>
                     </div>
-                    <p class="text-sm font-medium text-slate-900">
+                    <p class="text-sm font-medium text-[var(--text-primary)]">
                       In-browser preview unavailable for {{ doc.fileType }}
                     </p>
-                    <p class="mt-1 text-xs text-slate-500">
+                    <p class="mt-1 text-xs text-[var(--text-muted)]">
                       {{
                         previewInfo()?.message ||
                           'Office documents cannot be rendered directly in the browser. Download the file to view it locally.'
@@ -298,7 +298,7 @@ import { FileTypeBadgeComponent } from '../file-type-badge/file-type-badge.compo
                 } @else if (isPdf(doc) && safePreviewUrl()) {
                   <iframe
                     [src]="safePreviewUrl()"
-                    class="w-full rounded-lg border border-slate-200 bg-white"
+                    class="w-full rounded-lg border border-[var(--border-subtle)] bg-white dark:bg-slate-900"
                     [class.h-[62vh]]="expandedPreview()"
                     [class.h-[460px]]="!expandedPreview()"
                     title="PDF Document Preview"
@@ -308,7 +308,7 @@ import { FileTypeBadgeComponent } from '../file-type-badge/file-type-badge.compo
                     <img
                       [src]="rawObjectUrl()"
                       [alt]="doc.name"
-                      class="rounded-lg border border-slate-200 bg-white object-contain transition-transform duration-150"
+                      class="rounded-lg border border-[var(--border-subtle)] bg-white dark:bg-slate-900 object-contain transition-transform duration-150"
                       [style.width.%]="imageZoom()"
                       [style.maxWidth]="imageZoom() > 100 ? 'none' : '100%'"
                       [style.maxHeight]="imageZoom() > 100 ? 'none' : '460px'"

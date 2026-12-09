@@ -41,9 +41,9 @@ interface PendingUserAction {
   ],
   template: `
     <div class="space-y-5">
-      <div class="rounded-2xl border border-slate-200 bg-white p-5">
-        <h2 class="text-lg font-semibold text-slate-900">User Management</h2>
-        <p class="mt-0.5 text-sm text-slate-500">
+      <div class="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5">
+        <h2 class="text-lg font-semibold text-[var(--text-primary)]">User Management</h2>
+        <p class="mt-0.5 text-sm text-[var(--text-muted)]">
           Manage user roles and account status. Regular users can upload documents and delete only their own files; administrators have full access.
         </p>
 
@@ -52,14 +52,14 @@ interface PendingUserAction {
             <svg
               lucideSearch
               [size]="16"
-              class="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-slate-400"
+              class="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-[var(--text-muted)]"
             ></svg>
             <input
               type="search"
               [ngModel]="searchTerm()"
               (ngModelChange)="onSearchChange($event)"
               placeholder="Search users by name or email..."
-              class="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pr-3.5 pl-10 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+              class="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] py-2 pr-3.5 pl-10 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-blue-500 focus:bg-[var(--bg-input)] focus:outline-none focus:ring-2 focus:ring-blue-500/20"
             />
           </div>
 
@@ -67,7 +67,7 @@ interface PendingUserAction {
             <select
               [ngModel]="roleFilter()"
               (ngModelChange)="onRoleFilterChange($event)"
-              class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900 focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+              class="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 py-2 text-sm text-[var(--text-primary)] focus:border-blue-500 focus:bg-[var(--bg-input)] focus:outline-none focus:ring-2 focus:ring-blue-500/20"
             >
               <option value="">All Roles</option>
               <option value="admin">Admin</option>
@@ -79,7 +79,7 @@ interface PendingUserAction {
             <select
               [ngModel]="statusFilter()"
               (ngModelChange)="onStatusFilterChange($event)"
-              class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900 focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+              class="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 py-2 text-sm text-[var(--text-primary)] focus:border-blue-500 focus:bg-[var(--bg-input)] focus:outline-none focus:ring-2 focus:ring-blue-500/20"
             >
               <option value="">All Statuses</option>
               <option value="true">Active Only</option>
@@ -90,36 +90,36 @@ interface PendingUserAction {
       </div>
 
       @if (loading()) {
-        <div class="space-y-3 rounded-2xl border border-slate-200 bg-white p-5">
+        <div class="space-y-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5">
           @for (row of [1, 2, 3]; track row) {
-            <div class="h-14 animate-pulse rounded-xl bg-slate-100"></div>
+            <div class="h-14 animate-pulse rounded-xl bg-[var(--bg-subtle)]"></div>
           }
         </div>
       } @else if (error()) {
-        <div class="flex flex-col items-center justify-center rounded-2xl border border-rose-200 bg-white p-10 text-center">
-          <p class="text-sm font-semibold text-rose-700">{{ error() }}</p>
+        <div class="flex flex-col items-center justify-center rounded-2xl border border-rose-200 dark:border-rose-800/70 bg-[var(--bg-surface)] p-10 text-center">
+          <p class="text-sm font-semibold text-rose-700 dark:text-rose-400">{{ error() }}</p>
           <button
             type="button"
             (click)="loadUsers()"
-            class="mt-4 inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800"
+            class="mt-4 inline-flex items-center gap-2 rounded-xl bg-slate-900 dark:bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 dark:hover:bg-blue-500"
           >
             <svg lucideRefreshCw [size]="15"></svg>
             Retry
           </button>
         </div>
       } @else if (users().length === 0) {
-        <div class="flex flex-col items-center justify-center rounded-2xl border border-slate-200 bg-white p-12 text-center">
-          <div class="flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-400">
+        <div class="flex flex-col items-center justify-center rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-12 text-center">
+          <div class="flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--bg-subtle)] text-[var(--text-muted)]">
             <svg lucideUsers [size]="24"></svg>
           </div>
-          <p class="mt-3 text-sm font-medium text-slate-900">No matching users found</p>
+          <p class="mt-3 text-sm font-medium text-[var(--text-primary)]">No matching users found</p>
         </div>
       } @else {
         <!-- Desktop Table -->
-        <div class="hidden overflow-hidden rounded-2xl border border-slate-200 bg-white md:block">
+        <div class="hidden overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] md:block">
           <div class="overflow-x-auto">
             <table class="w-full text-left text-sm">
-              <thead class="border-b border-slate-200 bg-slate-50/80 text-xs font-semibold uppercase tracking-wider text-slate-500">
+              <thead class="border-b border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
                 <tr>
                   <th class="px-5 py-3.5">User</th>
                   <th class="px-4 py-3.5">Role</th>
@@ -129,17 +129,18 @@ interface PendingUserAction {
                   <th class="px-5 py-3.5 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody class="divide-y divide-slate-100">
+              <tbody class="divide-y divide-[var(--border-subtle)]">
                 @for (user of users(); track user._id) {
-                  <tr class="hover:bg-slate-50/70">
+                  <tr class="hover:bg-[var(--bg-hover)] transition-colors">
                     <td class="px-5 py-3.5">
                       <div class="flex items-center gap-3">
                         <div
                           class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-bold"
-                          [class.bg-blue-600]="user.role === 'admin'"
-                          [class.text-white]="user.role === 'admin'"
-                          [class.bg-slate-200]="user.role !== 'admin'"
-                          [class.text-slate-700]="user.role !== 'admin'"
+                          [class]="
+                            user.role === 'admin'
+                              ? 'bg-blue-600 text-white'
+                              : 'bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200'
+                          "
                         >
                           @if (user.role === 'admin') {
                             <svg lucideShield [size]="14"></svg>
@@ -148,23 +149,24 @@ interface PendingUserAction {
                           }
                         </div>
                         <div>
-                          <p class="font-semibold text-slate-900">
+                          <p class="font-semibold text-[var(--text-primary)]">
                             {{ user.name }}
                             @if (isSelf(user)) {
-                              <span class="ml-1 text-xs font-normal text-blue-600">(You)</span>
+                              <span class="ml-1 text-xs font-normal text-blue-600 dark:text-blue-400">(You)</span>
                             }
                           </p>
-                          <p class="text-xs text-slate-500">{{ user.email }}</p>
+                          <p class="text-xs text-[var(--text-muted)]">{{ user.email }}</p>
                         </div>
                       </div>
                     </td>
                     <td class="px-4 py-3.5">
                       <span
                         class="inline-flex items-center rounded-md px-2 py-0.5 text-xs font-semibold uppercase"
-                        [class.bg-blue-50]="user.role === 'admin'"
-                        [class.text-blue-700]="user.role === 'admin'"
-                        [class.bg-slate-100]="user.role !== 'admin'"
-                        [class.text-slate-700]="user.role !== 'admin'"
+                        [class]="
+                          user.role === 'admin'
+                            ? 'bg-blue-50 text-blue-700 dark:bg-blue-500/20 dark:text-blue-300'
+                            : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
+                        "
                       >
                         {{ user.role }}
                       </span>
@@ -172,16 +174,17 @@ interface PendingUserAction {
                     <td class="px-4 py-3.5">
                       <span
                         class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium"
-                        [class.bg-emerald-50]="user.isActive"
-                        [class.text-emerald-700]="user.isActive"
-                        [class.bg-rose-50]="!user.isActive"
-                        [class.text-rose-700]="!user.isActive"
+                        [class]="
+                          user.isActive
+                            ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
+                            : 'bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300'
+                        "
                       >
                         {{ user.isActive ? 'Active' : 'Deactivated' }}
                       </span>
                     </td>
-                    <td class="px-4 py-3.5 text-slate-600">{{ user.documentCount ?? 0 }}</td>
-                    <td class="px-4 py-3.5 text-slate-600">
+                    <td class="px-4 py-3.5 text-[var(--text-secondary)]">{{ user.documentCount ?? 0 }}</td>
+                    <td class="px-4 py-3.5 text-[var(--text-secondary)]">
                       {{ formatDate(user.createdAt || '') }}
                     </td>
                     <td class="px-5 py-3.5 text-right whitespace-nowrap">
@@ -190,7 +193,7 @@ interface PendingUserAction {
                           type="button"
                           [disabled]="isSelf(user)"
                           (click)="promptRoleToggle(user)"
-                          class="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-45"
+                          class="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-xs font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] disabled:cursor-not-allowed disabled:opacity-45"
                         >
                           {{ user.role === 'admin' ? 'Make User' : 'Make Admin' }}
                         </button>
@@ -199,12 +202,11 @@ interface PendingUserAction {
                           [disabled]="isSelf(user)"
                           (click)="promptStatusToggle(user)"
                           class="rounded-lg border px-2.5 py-1.5 text-xs font-medium disabled:cursor-not-allowed disabled:opacity-45"
-                          [class.border-rose-200]="user.isActive"
-                          [class.text-rose-700]="user.isActive"
-                          [class.hover:bg-rose-50]="user.isActive"
-                          [class.border-emerald-200]="!user.isActive"
-                          [class.text-emerald-700]="!user.isActive"
-                          [class.hover:bg-emerald-50]="!user.isActive"
+                          [class]="
+                            user.isActive
+                              ? 'border-rose-200 text-rose-700 hover:bg-rose-50 dark:border-rose-800/70 dark:text-rose-400 dark:hover:bg-rose-950/50'
+                              : 'border-emerald-200 text-emerald-700 hover:bg-emerald-50 dark:border-emerald-800/70 dark:text-emerald-400 dark:hover:bg-emerald-950/50'
+                          "
                         >
                           {{ user.isActive ? 'Deactivate' : 'Activate' }}
                         </button>
@@ -220,40 +222,41 @@ interface PendingUserAction {
         <!-- Mobile Cards -->
         <div class="space-y-3 md:hidden">
           @for (user of users(); track user._id) {
-            <div class="rounded-2xl border border-slate-200 bg-white p-4 space-y-3">
+            <div class="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 space-y-3">
               <div class="flex items-start justify-between gap-2">
                 <div>
-                  <p class="text-sm font-semibold text-slate-900">
+                  <p class="text-sm font-semibold text-[var(--text-primary)]">
                     {{ user.name }}
                     @if (isSelf(user)) {
-                      <span class="text-xs font-normal text-blue-600">(You)</span>
+                      <span class="text-xs font-normal text-blue-600 dark:text-blue-400">(You)</span>
                     }
                   </p>
-                  <p class="text-xs text-slate-500">{{ user.email }}</p>
+                  <p class="text-xs text-[var(--text-muted)]">{{ user.email }}</p>
                 </div>
                 <span
                   class="rounded-full px-2.5 py-0.5 text-xs font-medium"
-                  [class.bg-emerald-50]="user.isActive"
-                  [class.text-emerald-700]="user.isActive"
-                  [class.bg-rose-50]="!user.isActive"
-                  [class.text-rose-700]="!user.isActive"
+                  [class]="
+                    user.isActive
+                      ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
+                      : 'bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300'
+                  "
                 >
                   {{ user.isActive ? 'Active' : 'Deactivated' }}
                 </span>
               </div>
 
-              <div class="flex items-center justify-between text-xs text-slate-600">
+              <div class="flex items-center justify-between text-xs text-[var(--text-secondary)]">
                 <span>Role: <strong class="uppercase">{{ user.role }}</strong></span>
                 <span>Docs: <strong>{{ user.documentCount ?? 0 }}</strong></span>
                 <span>Joined: <strong>{{ formatDate(user.createdAt || '') }}</strong></span>
               </div>
 
               @if (!isSelf(user)) {
-                <div class="flex items-center justify-end gap-2 border-t border-slate-100 pt-3">
+                <div class="flex items-center justify-end gap-2 border-t border-[var(--border-subtle)] pt-3">
                   <button
                     type="button"
                     (click)="promptRoleToggle(user)"
-                    class="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                    class="rounded-lg border border-[var(--border-subtle)] px-3 py-1.5 text-xs font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
                   >
                     {{ user.role === 'admin' ? 'Make User' : 'Make Admin' }}
                   </button>
@@ -261,10 +264,11 @@ interface PendingUserAction {
                     type="button"
                     (click)="promptStatusToggle(user)"
                     class="rounded-lg border px-3 py-1.5 text-xs font-medium"
-                    [class.border-rose-200]="user.isActive"
-                    [class.text-rose-700]="user.isActive"
-                    [class.border-emerald-200]="!user.isActive"
-                    [class.text-emerald-700]="!user.isActive"
+                    [class]="
+                      user.isActive
+                        ? 'border-rose-200 text-rose-700 hover:bg-rose-50 dark:border-rose-800/70 dark:text-rose-400 dark:hover:bg-rose-950/50'
+                        : 'border-emerald-200 text-emerald-700 hover:bg-emerald-50 dark:border-emerald-800/70 dark:text-emerald-400 dark:hover:bg-emerald-950/50'
+                    "
                   >
                     {{ user.isActive ? 'Deactivate' : 'Activate' }}
                   </button>
@@ -276,10 +280,10 @@ interface PendingUserAction {
 
         <!-- Pagination -->
         @if (pagination(); as pageMeta) {
-          <div class="flex flex-col items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-5 py-3.5 sm:flex-row">
-            <p class="text-xs text-slate-500">
-              Page <span class="font-semibold text-slate-900">{{ pageMeta.currentPage }}</span>
-              of <span class="font-semibold text-slate-900">{{ pageMeta.totalPages }}</span>
+          <div class="flex flex-col items-center justify-between gap-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-5 py-3.5 sm:flex-row">
+            <p class="text-xs text-[var(--text-muted)]">
+              Page <span class="font-semibold text-[var(--text-primary)]">{{ pageMeta.currentPage }}</span>
+              of <span class="font-semibold text-[var(--text-primary)]">{{ pageMeta.totalPages }}</span>
               ({{ pageMeta.totalRecords }} total {{ pageMeta.totalRecords === 1 ? 'user' : 'users' }})
             </p>
             <div class="flex items-center gap-2">
@@ -287,7 +291,7 @@ interface PendingUserAction {
                 type="button"
                 [disabled]="!pageMeta.hasPrevPage"
                 (click)="goToPage(pageMeta.currentPage - 1)"
-                class="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-45"
+                class="inline-flex items-center gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] disabled:cursor-not-allowed disabled:opacity-45"
               >
                 <svg lucideChevronLeft [size]="14"></svg>
                 Previous
@@ -296,7 +300,7 @@ interface PendingUserAction {
                 type="button"
                 [disabled]="!pageMeta.hasNextPage"
                 (click)="goToPage(pageMeta.currentPage + 1)"
-                class="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-45"
+                class="inline-flex items-center gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] disabled:cursor-not-allowed disabled:opacity-45"
               >
                 Next
                 <svg lucideChevronRight [size]="14"></svg>

@@ -5,6 +5,7 @@ import { provideRouter } from '@angular/router';
 import { environment } from '../../../../environments/environment';
 import { User } from '../../../core/models/user.model';
 import { AuthService } from '../../../core/services/auth.service';
+import { THEME_STORAGE_KEY, ThemeService } from '../../../core/services/theme.service';
 import { AppLayoutComponent } from './app-layout.component';
 
 describe('AppLayoutComponent (Role-Based Navigation)', () => {
@@ -39,6 +40,9 @@ describe('AppLayoutComponent (Role-Based Navigation)', () => {
 
   afterEach(() => {
     httpMock.verify();
+    localStorage.removeItem(THEME_STORAGE_KEY);
+    document.documentElement.classList.remove('dark');
+    document.documentElement.removeAttribute('data-theme');
   });
 
   it('hides Categories and User Management from regular users and displays actual user identity', () => {
@@ -86,5 +90,38 @@ describe('AppLayoutComponent (Role-Based Navigation)', () => {
     expect(nav?.className).toContain('overflow-y-auto');
     expect(footer?.className).toContain('mt-auto');
     expect(footer?.className).toContain('shrink-0');
+  });
+
+  it('renders sidebar theme toggle and switches between Light and Dark modes without breaking footer placement', () => {
+    authService.login({ email: 'admin@example.com', password: 'Password123' }).subscribe();
+    httpMock
+      .expectOne(`${environment.apiBaseUrl}/auth/login`)
+      .flush({ success: true, data: { user: adminUser } });
+
+    const themeService = TestBed.inject(ThemeService);
+    const fixture = TestBed.createComponent(AppLayoutComponent);
+    fixture.detectChanges();
+
+    const root = fixture.nativeElement as HTMLElement;
+    const footer = root.querySelector('aside > div:last-child') as HTMLElement | null;
+    const darkBtn = footer?.querySelector('button[aria-label="Dark mode"]') as HTMLButtonElement | null;
+    const lightBtn = footer?.querySelector('button[aria-label="Light mode"]') as HTMLButtonElement | null;
+
+    expect(footer?.className).toContain('mt-auto');
+    expect(footer?.className).toContain('shrink-0');
+    expect(darkBtn).toBeTruthy();
+    expect(lightBtn).toBeTruthy();
+
+    darkBtn?.click();
+    fixture.detectChanges();
+    expect(themeService.isDark()).toBe(true);
+    expect(document.documentElement.classList.contains('dark')).toBe(true);
+    expect(darkBtn?.getAttribute('aria-pressed')).toBe('true');
+
+    lightBtn?.click();
+    fixture.detectChanges();
+    expect(themeService.isDark()).toBe(false);
+    expect(document.documentElement.classList.contains('dark')).toBe(false);
+    expect(lightBtn?.getAttribute('aria-pressed')).toBe('true');
   });
 });

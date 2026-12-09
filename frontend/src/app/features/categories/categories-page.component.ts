@@ -30,10 +30,10 @@ import { extractApiErrorMessage, formatDate } from '../../shared/utils/formatter
   template: `
     <div class="space-y-5">
       <!-- Header Bar -->
-      <div class="flex flex-col justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-5 sm:flex-row sm:items-center">
+      <div class="flex flex-col justify-between gap-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 sm:flex-row sm:items-center">
         <div>
-          <h2 class="text-lg font-semibold text-slate-900">Document Categories</h2>
-          <p class="mt-0.5 text-sm text-slate-500">
+          <h2 class="text-lg font-semibold text-[var(--text-primary)]">Document Categories</h2>
+          <p class="mt-0.5 text-sm text-[var(--text-muted)]">
             Organize documents by category. Categories with assigned documents cannot be deleted.
           </p>
         </div>
@@ -50,28 +50,28 @@ import { extractApiErrorMessage, formatDate } from '../../shared/utils/formatter
       @if (loading()) {
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           @for (i of [1, 2, 3, 4, 5]; track i) {
-            <div class="h-36 animate-pulse rounded-2xl border border-slate-200 bg-white p-5"></div>
+            <div class="h-36 animate-pulse rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5"></div>
           }
         </div>
       } @else if (error()) {
-        <div class="flex flex-col items-center justify-center rounded-2xl border border-rose-200 bg-white p-10 text-center">
-          <p class="text-sm font-semibold text-rose-700">{{ error() }}</p>
+        <div class="flex flex-col items-center justify-center rounded-2xl border border-rose-200 dark:border-rose-800/70 bg-[var(--bg-surface)] p-10 text-center">
+          <p class="text-sm font-semibold text-rose-700 dark:text-rose-400">{{ error() }}</p>
           <button
             type="button"
             (click)="loadCategories()"
-            class="mt-4 inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800"
+            class="mt-4 inline-flex items-center gap-2 rounded-xl bg-slate-900 dark:bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 dark:hover:bg-blue-500"
           >
             <svg lucideRefreshCw [size]="15"></svg>
             Retry
           </button>
         </div>
       } @else if (categories().length === 0) {
-        <div class="flex flex-col items-center justify-center rounded-2xl border border-slate-200 bg-white p-12 text-center">
-          <div class="flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-400">
+        <div class="flex flex-col items-center justify-center rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-12 text-center">
+          <div class="flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--bg-subtle)] text-[var(--text-muted)]">
             <svg lucideFolder [size]="24"></svg>
           </div>
-          <h3 class="mt-4 text-base font-semibold text-slate-900">No categories yet</h3>
-          <p class="mt-1 text-sm text-slate-500">Create your first category to start organizing documents.</p>
+          <h3 class="mt-4 text-base font-semibold text-[var(--text-primary)]">No categories yet</h3>
+          <p class="mt-1 text-sm text-[var(--text-muted)]">Create your first category to start organizing documents.</p>
           <button
             type="button"
             (click)="openCreateModal()"
@@ -84,33 +84,33 @@ import { extractApiErrorMessage, formatDate } from '../../shared/utils/formatter
       } @else {
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           @for (cat of categories(); track cat._id) {
-            <div class="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 transition-shadow hover:shadow-sm">
+            <div class="flex flex-col justify-between rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 transition-shadow hover:shadow-sm">
               <div>
                 <div class="flex items-start justify-between gap-3">
                   <div class="flex items-center gap-2.5 min-w-0">
-                    <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
+                    <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600 dark:bg-blue-950/60 dark:text-blue-400">
                       <svg lucideFolder [size]="18"></svg>
                     </div>
-                    <h3 class="truncate text-base font-semibold text-slate-900">{{ cat.name }}</h3>
+                    <h3 class="truncate text-base font-semibold text-[var(--text-primary)]">{{ cat.name }}</h3>
                   </div>
-                  <span class="shrink-0 rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-700">
+                  <span class="shrink-0 rounded-full bg-[var(--bg-subtle)] px-2.5 py-0.5 text-xs font-semibold text-[var(--text-secondary)]">
                     {{ cat.documentCount }} {{ cat.documentCount === 1 ? 'doc' : 'docs' }}
                   </span>
                 </div>
-                <p class="mt-3 text-sm text-slate-600 line-clamp-2">
+                <p class="mt-3 text-sm text-[var(--text-secondary)] line-clamp-2">
                   {{ cat.description || 'No description provided.' }}
                 </p>
               </div>
 
-              <div class="mt-5 flex items-center justify-between border-t border-slate-100 pt-3.5">
-                <span class="text-xs text-slate-400">
+              <div class="mt-5 flex items-center justify-between border-t border-[var(--border-subtle)] pt-3.5">
+                <span class="text-xs text-[var(--text-muted)]">
                   Updated {{ formatDate(cat.updatedAt || cat.createdAt || '') }}
                 </span>
                 <div class="flex items-center gap-1.5">
                   <button
                     type="button"
                     (click)="openEditModal(cat)"
-                    class="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                    class="inline-flex items-center gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-xs font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
                   >
                     <svg lucidePencil [size]="13"></svg>
                     Edit
@@ -118,7 +118,7 @@ import { extractApiErrorMessage, formatDate } from '../../shared/utils/formatter
                   <button
                     type="button"
                     (click)="promptDelete(cat)"
-                    class="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-rose-700 hover:border-rose-200 hover:bg-rose-50"
+                    class="inline-flex items-center gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-xs font-medium text-rose-700 hover:border-rose-200 hover:bg-rose-50 dark:text-rose-400 dark:hover:border-rose-800/70 dark:hover:bg-rose-950/50"
                   >
                     <svg lucideTrash [size]="13"></svg>
                     Delete
@@ -134,19 +134,19 @@ import { extractApiErrorMessage, formatDate } from '../../shared/utils/formatter
     <!-- Add/Edit Modal -->
     @if (formModalOpen()) {
       <div
-        class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 p-4 backdrop-blur-[1px]"
+        class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 dark:bg-black/65 p-4 backdrop-blur-[1px]"
         role="dialog"
         aria-modal="true"
       >
-        <div class="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-xl">
-          <div class="flex items-center justify-between pb-4 border-b border-slate-100">
-            <h3 class="text-base font-semibold text-slate-900">
+        <div class="w-full max-w-md rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 shadow-xl">
+          <div class="flex items-center justify-between pb-4 border-b border-[var(--border-subtle)]">
+            <h3 class="text-base font-semibold text-[var(--text-primary)]">
               {{ editingCategory() ? 'Edit Category' : 'Add Category' }}
             </h3>
             <button
               type="button"
               (click)="closeFormModal()"
-              class="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+              class="rounded-lg p-1 text-[var(--text-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
             >
               <svg lucideX [size]="18"></svg>
             </button>
@@ -154,29 +154,29 @@ import { extractApiErrorMessage, formatDate } from '../../shared/utils/formatter
 
           <form [formGroup]="form" (ngSubmit)="onSaveCategory()" class="mt-4 space-y-4">
             <div>
-              <label for="catName" class="block text-sm font-medium text-slate-700">
-                Category Name <span class="text-rose-600">*</span>
+              <label for="catName" class="block text-sm font-medium text-[var(--text-secondary)]">
+                Category Name <span class="text-rose-600 dark:text-rose-400">*</span>
               </label>
               <input
                 id="catName"
                 type="text"
                 formControlName="name"
                 placeholder="e.g., Legal & Compliance"
-                class="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+                class="mt-1.5 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-input)] px-3.5 py-2.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
               />
               @if (form.controls.name.touched && form.controls.name.invalid) {
-                <p class="mt-1 text-xs text-rose-600">Category name is required (max 60 characters).</p>
+                <p class="mt-1 text-xs text-rose-600 dark:text-rose-400">Category name is required (max 60 characters).</p>
               }
             </div>
 
             <div>
-              <label for="catDesc" class="block text-sm font-medium text-slate-700">Description</label>
+              <label for="catDesc" class="block text-sm font-medium text-[var(--text-secondary)]">Description</label>
               <textarea
                 id="catDesc"
                 rows="3"
                 formControlName="description"
                 placeholder="Describe what belongs in this category..."
-                class="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+                class="mt-1.5 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-input)] px-3.5 py-2.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
               ></textarea>
             </div>
 
@@ -184,7 +184,7 @@ import { extractApiErrorMessage, formatDate } from '../../shared/utils/formatter
               <button
                 type="button"
                 (click)="closeFormModal()"
-                class="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+                class="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2 text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
               >
                 Cancel
               </button>

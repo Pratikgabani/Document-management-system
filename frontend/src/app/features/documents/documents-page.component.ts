@@ -49,21 +49,21 @@ import { extractApiErrorMessage, formatBytes, formatDate } from '../../shared/ut
   template: `
     <div class="space-y-5">
       <!-- Filter Toolbar -->
-      <div class="rounded-2xl border border-slate-200 bg-white p-4">
+      <div class="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
         <div class="grid grid-cols-1 gap-3 md:grid-cols-12">
           <!-- Search -->
           <div class="relative md:col-span-4">
             <svg
               lucideSearch
               [size]="16"
-              class="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-slate-400"
+              class="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-[var(--text-muted)]"
             ></svg>
             <input
               type="search"
               [ngModel]="searchTerm()"
               (ngModelChange)="onSearchChange($event)"
               placeholder="Search by title, description, filename, or uploader..."
-              class="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pr-3.5 pl-10 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+              class="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] py-2 pr-3.5 pl-10 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-blue-500 focus:bg-[var(--bg-input)] focus:outline-none focus:ring-2 focus:ring-blue-500/20"
             />
           </div>
 
@@ -72,7 +72,7 @@ import { extractApiErrorMessage, formatBytes, formatDate } from '../../shared/ut
             <select
               [ngModel]="selectedCategory()"
               (ngModelChange)="onCategoryChange($event)"
-              class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900 focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+              class="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 py-2 text-sm text-[var(--text-primary)] focus:border-blue-500 focus:bg-[var(--bg-input)] focus:outline-none focus:ring-2 focus:ring-blue-500/20"
             >
               <option value="">All Categories</option>
               @for (cat of categories(); track cat._id) {
@@ -86,7 +86,7 @@ import { extractApiErrorMessage, formatBytes, formatDate } from '../../shared/ut
             <select
               [ngModel]="selectedFileType()"
               (ngModelChange)="onFileTypeChange($event)"
-              class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900 focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+              class="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 py-2 text-sm text-[var(--text-primary)] focus:border-blue-500 focus:bg-[var(--bg-input)] focus:outline-none focus:ring-2 focus:ring-blue-500/20"
             >
               <option value="">All Formats</option>
               @for (ft of fileTypes; track ft) {
@@ -100,7 +100,7 @@ import { extractApiErrorMessage, formatBytes, formatDate } from '../../shared/ut
             <select
               [ngModel]="sortKey()"
               (ngModelChange)="onSortChange($event)"
-              class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900 focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+              class="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 py-2 text-sm text-[var(--text-primary)] focus:border-blue-500 focus:bg-[var(--bg-input)] focus:outline-none focus:ring-2 focus:ring-blue-500/20"
             >
               <option value="uploadedAt:desc">Newest First</option>
               <option value="uploadedAt:asc">Oldest First</option>
@@ -115,7 +115,7 @@ import { extractApiErrorMessage, formatBytes, formatDate } from '../../shared/ut
             <select
               [ngModel]="pageSize()"
               (ngModelChange)="onPageSizeChange($event)"
-              class="w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 text-sm text-slate-900 focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+              class="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-2.5 py-2 text-sm text-[var(--text-primary)] focus:border-blue-500 focus:bg-[var(--bg-input)] focus:outline-none focus:ring-2 focus:ring-blue-500/20"
             >
               <option [ngValue]="10">10</option>
               <option [ngValue]="25">25</option>
@@ -127,32 +127,32 @@ import { extractApiErrorMessage, formatBytes, formatDate } from '../../shared/ut
 
       <!-- Content Area -->
       @if (loading()) {
-        <div class="space-y-3 rounded-2xl border border-slate-200 bg-white p-5">
+        <div class="space-y-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5">
           @for (row of [1, 2, 3, 4, 5]; track row) {
-            <div class="h-14 animate-pulse rounded-xl bg-slate-100"></div>
+            <div class="h-14 animate-pulse rounded-xl bg-[var(--bg-subtle)]"></div>
           }
         </div>
       } @else if (error()) {
-        <div class="flex flex-col items-center justify-center rounded-2xl border border-rose-200 bg-white p-10 text-center">
-          <p class="text-sm font-semibold text-rose-700">{{ error() }}</p>
+        <div class="flex flex-col items-center justify-center rounded-2xl border border-rose-200 dark:border-rose-800/70 bg-[var(--bg-surface)] p-10 text-center">
+          <p class="text-sm font-semibold text-rose-700 dark:text-rose-400">{{ error() }}</p>
           <button
             type="button"
             (click)="loadDocuments()"
-            class="mt-4 inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800"
+            class="mt-4 inline-flex items-center gap-2 rounded-xl bg-slate-900 dark:bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 dark:hover:bg-blue-500"
           >
             <svg lucideRefreshCw [size]="15"></svg>
             Retry
           </button>
         </div>
       } @else if (documents().length === 0) {
-        <div class="flex flex-col items-center justify-center rounded-2xl border border-slate-200 bg-white px-6 py-14 text-center">
-          <div class="flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-400">
+        <div class="flex flex-col items-center justify-center rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-6 py-14 text-center">
+          <div class="flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--bg-subtle)] text-[var(--text-muted)]">
             <svg lucideFiles [size]="24"></svg>
           </div>
-          <h3 class="mt-4 text-base font-semibold text-slate-900">
+          <h3 class="mt-4 text-base font-semibold text-[var(--text-primary)]">
             {{ hasActiveFilters() ? 'No matching documents found' : 'No documents uploaded yet' }}
           </h3>
-          <p class="mt-1 max-w-sm text-sm text-slate-500">
+          <p class="mt-1 max-w-sm text-sm text-[var(--text-muted)]">
             {{
               hasActiveFilters()
                 ? 'Try clearing your search query or selecting a different category filter.'
@@ -164,7 +164,7 @@ import { extractApiErrorMessage, formatBytes, formatDate } from '../../shared/ut
               <button
                 type="button"
                 (click)="resetFilters()"
-                class="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+                class="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2 text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
               >
                 Clear Filters
               </button>
@@ -180,10 +180,10 @@ import { extractApiErrorMessage, formatBytes, formatDate } from '../../shared/ut
         </div>
       } @else {
         <!-- Desktop Table -->
-        <div class="hidden overflow-hidden rounded-2xl border border-slate-200 bg-white md:block">
+        <div class="hidden overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] md:block">
           <div class="overflow-x-auto">
             <table class="w-full text-left text-sm">
-              <thead class="border-b border-slate-200 bg-slate-50/80 text-xs font-semibold uppercase tracking-wider text-slate-500">
+              <thead class="border-b border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
                 <tr>
                   <th class="px-5 py-3.5">Document</th>
                   <th class="px-4 py-3.5">Type</th>
@@ -194,31 +194,31 @@ import { extractApiErrorMessage, formatBytes, formatDate } from '../../shared/ut
                   <th class="px-5 py-3.5 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody class="divide-y divide-slate-100">
+              <tbody class="divide-y divide-[var(--border-subtle)]">
                 @for (doc of documents(); track doc._id) {
-                  <tr class="hover:bg-slate-50/70 transition-colors">
+                  <tr class="hover:bg-[var(--bg-hover)] transition-colors">
                     <td class="px-5 py-3.5 max-w-[260px]">
-                      <p class="truncate font-semibold text-slate-900">{{ doc.name }}</p>
-                      <p class="truncate text-xs text-slate-500">{{ doc.originalFileName }}</p>
+                      <p class="truncate font-semibold text-[var(--text-primary)]">{{ doc.name }}</p>
+                      <p class="truncate text-xs text-[var(--text-muted)]">{{ doc.originalFileName }}</p>
                     </td>
                     <td class="px-4 py-3.5">
                       <app-file-type-badge [fileType]="doc.fileType" />
                     </td>
                     <td class="px-4 py-3.5">
-                      <span class="inline-flex items-center rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700">
+                      <span class="inline-flex items-center rounded-lg bg-[var(--bg-subtle)] px-2.5 py-1 text-xs font-medium text-[var(--text-secondary)]">
                         {{ doc.category?.name || 'Uncategorized' }}
                       </span>
                     </td>
                     <td class="px-4 py-3.5 max-w-[180px]">
-                      <p class="truncate font-medium text-slate-800">{{ doc.uploadedBy?.name || 'Unknown' }}</p>
+                      <p class="truncate font-medium text-[var(--text-primary)]">{{ doc.uploadedBy?.name || 'Unknown' }}</p>
                       @if (doc.uploadedBy?.email) {
-                        <p class="truncate text-xs text-slate-500">{{ doc.uploadedBy?.email }}</p>
+                        <p class="truncate text-xs text-[var(--text-muted)]">{{ doc.uploadedBy?.email }}</p>
                       }
                     </td>
-                    <td class="px-4 py-3.5 whitespace-nowrap text-slate-600">
+                    <td class="px-4 py-3.5 whitespace-nowrap text-[var(--text-secondary)]">
                       {{ formatDate(doc.uploadedAt) }}
                     </td>
-                    <td class="px-4 py-3.5 whitespace-nowrap text-slate-600">
+                    <td class="px-4 py-3.5 whitespace-nowrap text-[var(--text-secondary)]">
                       {{ formatBytes(doc.fileSize) }}
                     </td>
                     <td class="px-5 py-3.5 text-right whitespace-nowrap">
@@ -226,7 +226,7 @@ import { extractApiErrorMessage, formatBytes, formatDate } from '../../shared/ut
                         <button
                           type="button"
                           (click)="openDocument(doc, true)"
-                          class="rounded-lg border border-slate-200 bg-white p-1.5 text-slate-600 hover:bg-blue-50 hover:text-blue-700"
+                          class="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1.5 text-[var(--text-secondary)] hover:bg-blue-50 hover:text-blue-700 dark:hover:bg-blue-950/60 dark:hover:text-blue-400"
                           title="Preview"
                         >
                           <svg lucideFileSearch [size]="15"></svg>
@@ -234,7 +234,7 @@ import { extractApiErrorMessage, formatBytes, formatDate } from '../../shared/ut
                         <button
                           type="button"
                           (click)="openDocument(doc, false)"
-                          class="rounded-lg border border-slate-200 bg-white p-1.5 text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                          class="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1.5 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
                           title="View Details"
                         >
                           <svg lucideEye [size]="15"></svg>
@@ -243,7 +243,7 @@ import { extractApiErrorMessage, formatBytes, formatDate } from '../../shared/ut
                           type="button"
                           [disabled]="downloadingId() === doc._id"
                           (click)="onDownload(doc)"
-                          class="rounded-lg border border-slate-200 bg-white p-1.5 text-slate-600 hover:bg-blue-50 hover:text-blue-700 disabled:opacity-50"
+                          class="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1.5 text-[var(--text-secondary)] hover:bg-blue-50 hover:text-blue-700 dark:hover:bg-blue-950/60 dark:hover:text-blue-400 disabled:opacity-50"
                           title="Download"
                         >
                           <svg lucideDownload [size]="15"></svg>
@@ -252,7 +252,7 @@ import { extractApiErrorMessage, formatBytes, formatDate } from '../../shared/ut
                           <button
                             type="button"
                             (click)="promptDelete(doc)"
-                            class="rounded-lg border border-slate-200 bg-white p-1.5 text-slate-600 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700"
+                            class="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1.5 text-[var(--text-secondary)] hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700 dark:hover:border-rose-800/70 dark:hover:bg-rose-950/50 dark:hover:text-rose-400"
                             title="Delete"
                           >
                             <svg lucideTrash [size]="15"></svg>
@@ -270,42 +270,42 @@ import { extractApiErrorMessage, formatBytes, formatDate } from '../../shared/ut
         <!-- Mobile Cards -->
         <div class="space-y-3 md:hidden">
           @for (doc of documents(); track doc._id) {
-            <div class="rounded-2xl border border-slate-200 bg-white p-4 space-y-3">
+            <div class="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 space-y-3">
               <div class="flex items-start justify-between gap-3">
                 <div class="min-w-0">
-                  <p class="truncate text-sm font-semibold text-slate-900">{{ doc.name }}</p>
-                  <p class="truncate text-xs text-slate-500">{{ doc.originalFileName }}</p>
+                  <p class="truncate text-sm font-semibold text-[var(--text-primary)]">{{ doc.name }}</p>
+                  <p class="truncate text-xs text-[var(--text-muted)]">{{ doc.originalFileName }}</p>
                 </div>
                 <app-file-type-badge [fileType]="doc.fileType" />
               </div>
 
-              <div class="grid grid-cols-2 gap-2 text-xs text-slate-600">
+              <div class="grid grid-cols-2 gap-2 text-xs text-[var(--text-secondary)]">
                 <div>
-                  <span class="text-slate-400">Category:</span>
-                  <span class="ml-1 font-medium text-slate-800">{{ doc.category?.name || 'Uncategorized' }}</span>
+                  <span class="text-[var(--text-muted)]">Category:</span>
+                  <span class="ml-1 font-medium text-[var(--text-primary)]">{{ doc.category?.name || 'Uncategorized' }}</span>
                 </div>
                 <div>
-                  <span class="text-slate-400">Size:</span>
-                  <span class="ml-1 font-medium text-slate-800">{{ formatBytes(doc.fileSize) }}</span>
+                  <span class="text-[var(--text-muted)]">Size:</span>
+                  <span class="ml-1 font-medium text-[var(--text-primary)]">{{ formatBytes(doc.fileSize) }}</span>
                 </div>
                 <div class="col-span-2 truncate">
-                  <span class="text-slate-400">Uploader:</span>
-                  <span class="ml-1 font-medium text-slate-800">{{ doc.uploadedBy?.name || 'Unknown' }}</span>
+                  <span class="text-[var(--text-muted)]">Uploader:</span>
+                  <span class="ml-1 font-medium text-[var(--text-primary)]">{{ doc.uploadedBy?.name || 'Unknown' }}</span>
                   @if (doc.uploadedBy?.email) {
-                    <span class="text-slate-400"> ({{ doc.uploadedBy?.email }})</span>
+                    <span class="text-[var(--text-muted)]"> ({{ doc.uploadedBy?.email }})</span>
                   }
                 </div>
                 <div class="col-span-2">
-                  <span class="text-slate-400">Uploaded:</span>
-                  <span class="ml-1 font-medium text-slate-800">{{ formatDate(doc.uploadedAt) }}</span>
+                  <span class="text-[var(--text-muted)]">Uploaded:</span>
+                  <span class="ml-1 font-medium text-[var(--text-primary)]">{{ formatDate(doc.uploadedAt) }}</span>
                 </div>
               </div>
 
-              <div class="flex flex-wrap items-center justify-end gap-2 border-t border-slate-100 pt-3">
+              <div class="flex flex-wrap items-center justify-end gap-2 border-t border-[var(--border-subtle)] pt-3">
                 <button
                   type="button"
                   (click)="openDocument(doc, true)"
-                  class="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-blue-700 hover:bg-blue-50"
+                  class="inline-flex items-center gap-1 rounded-lg border border-[var(--border-subtle)] px-3 py-1.5 text-xs font-medium text-blue-700 hover:bg-blue-50 dark:text-blue-400 dark:hover:bg-blue-950/50"
                 >
                   <svg lucideFileSearch [size]="14"></svg>
                   Preview
@@ -313,7 +313,7 @@ import { extractApiErrorMessage, formatBytes, formatDate } from '../../shared/ut
                 <button
                   type="button"
                   (click)="openDocument(doc, false)"
-                  class="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                  class="inline-flex items-center gap-1 rounded-lg border border-[var(--border-subtle)] px-3 py-1.5 text-xs font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
                 >
                   <svg lucideEye [size]="14"></svg>
                   Details
@@ -322,7 +322,7 @@ import { extractApiErrorMessage, formatBytes, formatDate } from '../../shared/ut
                   type="button"
                   [disabled]="downloadingId() === doc._id"
                   (click)="onDownload(doc)"
-                  class="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-blue-700 hover:bg-blue-50 disabled:opacity-50"
+                  class="inline-flex items-center gap-1 rounded-lg border border-[var(--border-subtle)] px-3 py-1.5 text-xs font-medium text-blue-700 hover:bg-blue-50 dark:text-blue-400 dark:hover:bg-blue-950/50 disabled:opacity-50"
                 >
                   <svg lucideDownload [size]="14"></svg>
                   Download
@@ -331,7 +331,7 @@ import { extractApiErrorMessage, formatBytes, formatDate } from '../../shared/ut
                   <button
                     type="button"
                     (click)="promptDelete(doc)"
-                    class="inline-flex items-center gap-1 rounded-lg border border-rose-200 px-3 py-1.5 text-xs font-medium text-rose-700 hover:bg-rose-50"
+                    class="inline-flex items-center gap-1 rounded-lg border border-rose-200 px-3 py-1.5 text-xs font-medium text-rose-700 hover:bg-rose-50 dark:border-rose-800/70 dark:text-rose-400 dark:hover:bg-rose-950/50"
                   >
                     <svg lucideTrash [size]="14"></svg>
                     Delete
@@ -344,10 +344,10 @@ import { extractApiErrorMessage, formatBytes, formatDate } from '../../shared/ut
 
         <!-- Pagination -->
         @if (pagination(); as pageMeta) {
-          <div class="flex flex-col items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-5 py-3.5 sm:flex-row">
-            <p class="text-xs text-slate-500">
-              Showing page <span class="font-semibold text-slate-900">{{ pageMeta.currentPage }}</span>
-              of <span class="font-semibold text-slate-900">{{ pageMeta.totalPages }}</span>
+          <div class="flex flex-col items-center justify-between gap-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-5 py-3.5 sm:flex-row">
+            <p class="text-xs text-[var(--text-muted)]">
+              Showing page <span class="font-semibold text-[var(--text-primary)]">{{ pageMeta.currentPage }}</span>
+              of <span class="font-semibold text-[var(--text-primary)]">{{ pageMeta.totalPages }}</span>
               ({{ pageMeta.totalRecords }} total {{ pageMeta.totalRecords === 1 ? 'document' : 'documents' }})
             </p>
             <div class="flex items-center gap-2">
@@ -355,7 +355,7 @@ import { extractApiErrorMessage, formatBytes, formatDate } from '../../shared/ut
                 type="button"
                 [disabled]="!pageMeta.hasPrevPage"
                 (click)="goToPage(pageMeta.currentPage - 1)"
-                class="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-45"
+                class="inline-flex items-center gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] disabled:cursor-not-allowed disabled:opacity-45"
               >
                 <svg lucideChevronLeft [size]="14"></svg>
                 Previous
@@ -364,7 +364,7 @@ import { extractApiErrorMessage, formatBytes, formatDate } from '../../shared/ut
                 type="button"
                 [disabled]="!pageMeta.hasNextPage"
                 (click)="goToPage(pageMeta.currentPage + 1)"
-                class="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-45"
+                class="inline-flex items-center gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] disabled:cursor-not-allowed disabled:opacity-45"
               >
                 Next
                 <svg lucideChevronRight [size]="14"></svg>

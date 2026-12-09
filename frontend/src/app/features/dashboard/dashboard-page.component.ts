@@ -39,12 +39,12 @@ import { extractApiErrorMessage, formatBytes, formatDate } from '../../shared/ut
   template: `
     <div class="space-y-6">
       <!-- Welcome Banner -->
-      <div class="flex flex-col justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 sm:flex-row sm:items-center sm:p-6">
+      <div class="flex flex-col justify-between gap-4 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 sm:flex-row sm:items-center sm:p-6">
         <div>
-          <h2 class="text-xl font-bold tracking-tight text-slate-900">
+          <h2 class="text-xl font-bold tracking-tight text-[var(--text-primary)]">
             Welcome back, {{ authService.currentUser()?.name || 'User' }}
           </h2>
-          <p class="mt-1 text-sm text-slate-500">
+          <p class="mt-1 text-sm text-[var(--text-muted)]">
             Real-time overview of your organization's cloud document repository.
           </p>
         </div>
@@ -52,7 +52,7 @@ import { extractApiErrorMessage, formatBytes, formatDate } from '../../shared/ut
         <div class="flex flex-wrap items-center gap-2.5">
           <a
             routerLink="/documents"
-            class="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+            class="inline-flex items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2 text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
           >
             <svg lucideFiles [size]="16"></svg>
             <span>View All Documents</span>
@@ -70,16 +70,16 @@ import { extractApiErrorMessage, formatBytes, formatDate } from '../../shared/ut
       @if (loading()) {
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
           @for (item of [1, 2, 3, 4]; track item) {
-            <div class="h-28 animate-pulse rounded-2xl border border-slate-200 bg-white p-5"></div>
+            <div class="h-28 animate-pulse rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5"></div>
           }
         </div>
       } @else if (error()) {
-        <div class="flex flex-col items-center justify-center rounded-2xl border border-rose-200 bg-white p-10 text-center">
-          <p class="text-sm font-semibold text-rose-700">{{ error() }}</p>
+        <div class="flex flex-col items-center justify-center rounded-2xl border border-rose-200 dark:border-rose-800/70 bg-[var(--bg-surface)] p-10 text-center">
+          <p class="text-sm font-semibold text-rose-700 dark:text-rose-400">{{ error() }}</p>
           <button
             type="button"
             (click)="loadStats()"
-            class="mt-4 inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800"
+            class="mt-4 inline-flex items-center gap-2 rounded-xl bg-slate-900 dark:bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 dark:hover:bg-blue-500"
           >
             <svg lucideRefreshCw [size]="15"></svg>
             Retry
@@ -88,80 +88,80 @@ import { extractApiErrorMessage, formatBytes, formatDate } from '../../shared/ut
       } @else if (stats(); as data) {
         <!-- 4 Statistic Cards -->
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <div class="rounded-2xl border border-slate-200 bg-white p-5">
+          <div class="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5">
             <div class="flex items-center justify-between">
-              <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">
+              <span class="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
                 Total Documents
               </span>
-              <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
+              <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 text-blue-600 dark:bg-blue-950/60 dark:text-blue-400">
                 <svg lucideFiles [size]="18"></svg>
               </div>
             </div>
-            <p class="mt-3 text-2xl font-bold text-slate-900">{{ data.totalDocuments }}</p>
-            <p class="mt-1 text-xs text-slate-500">Stored securely in Cloudinary</p>
+            <p class="mt-3 text-2xl font-bold text-[var(--text-primary)]">{{ data.totalDocuments }}</p>
+            <p class="mt-1 text-xs text-[var(--text-muted)]">Stored securely in Cloudinary</p>
           </div>
 
-          <div class="rounded-2xl border border-slate-200 bg-white p-5">
+          <div class="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5">
             <div class="flex items-center justify-between">
-              <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">
+              <span class="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
                 Uploaded This Month
               </span>
-              <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
+              <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400">
                 <svg lucideCalendar [size]="18"></svg>
               </div>
             </div>
-            <p class="mt-3 text-2xl font-bold text-slate-900">{{ data.documentsThisMonth }}</p>
-            <p class="mt-1 text-xs text-slate-500">Current calendar month</p>
+            <p class="mt-3 text-2xl font-bold text-[var(--text-primary)]">{{ data.documentsThisMonth }}</p>
+            <p class="mt-1 text-xs text-[var(--text-muted)]">Current calendar month</p>
           </div>
 
-          <div class="rounded-2xl border border-slate-200 bg-white p-5">
+          <div class="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5">
             <div class="flex items-center justify-between">
-              <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">
+              <span class="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
                 Total Categories
               </span>
-              <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
+              <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 dark:bg-indigo-950/60 dark:text-indigo-400">
                 <svg lucideFolder [size]="18"></svg>
               </div>
             </div>
-            <p class="mt-3 text-2xl font-bold text-slate-900">{{ data.totalCategories }}</p>
-            <p class="mt-1 text-xs text-slate-500">Active document classifications</p>
+            <p class="mt-3 text-2xl font-bold text-[var(--text-primary)]">{{ data.totalCategories }}</p>
+            <p class="mt-1 text-xs text-[var(--text-muted)]">Active document classifications</p>
           </div>
 
-          <div class="rounded-2xl border border-slate-200 bg-white p-5">
+          <div class="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5">
             <div class="flex items-center justify-between">
-              <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">
+              <span class="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
                 Total Storage Used
               </span>
-              <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
+              <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-50 text-amber-600 dark:bg-amber-950/60 dark:text-amber-400">
                 <svg lucideHardDrive [size]="18"></svg>
               </div>
             </div>
-            <p class="mt-3 text-2xl font-bold text-slate-900">{{ formatBytes(data.totalStorageUsed) }}</p>
-            <p class="mt-1 text-xs text-slate-500">Cumulative file size</p>
+            <p class="mt-3 text-2xl font-bold text-[var(--text-primary)]">{{ formatBytes(data.totalStorageUsed) }}</p>
+            <p class="mt-1 text-xs text-[var(--text-muted)]">Cumulative file size</p>
           </div>
         </div>
 
         <!-- Recent Documents + Category Distribution -->
         <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
           <!-- Recently Uploaded Documents -->
-          <div class="rounded-2xl border border-slate-200 bg-white lg:col-span-2">
-            <div class="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+          <div class="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] lg:col-span-2">
+            <div class="flex items-center justify-between border-b border-[var(--border-subtle)] px-5 py-4">
               <div>
-                <h3 class="text-base font-semibold text-slate-900">Recently Uploaded Documents</h3>
-                <p class="text-xs text-slate-500">Latest files added to the repository</p>
+                <h3 class="text-base font-semibold text-[var(--text-primary)]">Recently Uploaded Documents</h3>
+                <p class="text-xs text-[var(--text-muted)]">Latest files added to the repository</p>
               </div>
-              <a routerLink="/documents" class="text-xs font-semibold text-blue-600 hover:text-blue-700">
+              <a routerLink="/documents" class="text-xs font-semibold text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300">
                 View all
               </a>
             </div>
 
             @if (data.recentlyUploadedDocuments.length === 0) {
               <div class="flex flex-col items-center justify-center p-10 text-center">
-                <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-slate-100 text-slate-400">
+                <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-[var(--bg-subtle)] text-[var(--text-muted)]">
                   <svg lucideFileText [size]="22"></svg>
                 </div>
-                <p class="mt-3 text-sm font-medium text-slate-900">No documents uploaded yet</p>
-                <p class="mt-1 text-xs text-slate-500">Upload your first file to see recent activity here.</p>
+                <p class="mt-3 text-sm font-medium text-[var(--text-primary)]">No documents uploaded yet</p>
+                <p class="mt-1 text-xs text-[var(--text-muted)]">Upload your first file to see recent activity here.</p>
                 <a
                   routerLink="/upload"
                   class="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-3.5 py-2 text-xs font-medium text-white hover:bg-blue-700"
@@ -171,15 +171,15 @@ import { extractApiErrorMessage, formatBytes, formatDate } from '../../shared/ut
                 </a>
               </div>
             } @else {
-              <div class="divide-y divide-slate-100">
+              <div class="divide-y divide-[var(--border-subtle)]">
                 @for (doc of data.recentlyUploadedDocuments; track doc._id) {
-                  <div class="flex items-center justify-between gap-4 px-5 py-3.5 hover:bg-slate-50/70">
+                  <div class="flex items-center justify-between gap-4 px-5 py-3.5 hover:bg-[var(--bg-hover)]">
                     <div class="min-w-0 flex-1">
                       <div class="flex items-center gap-2.5">
-                        <p class="truncate text-sm font-medium text-slate-900">{{ doc.name }}</p>
+                        <p class="truncate text-sm font-medium text-[var(--text-primary)]">{{ doc.name }}</p>
                         <app-file-type-badge [fileType]="doc.fileType" />
                       </div>
-                      <p class="mt-0.5 truncate text-xs text-slate-500">
+                      <p class="mt-0.5 truncate text-xs text-[var(--text-muted)]">
                         {{ doc.category?.name || 'Uncategorized' }} ·
                         {{ doc.uploadedBy?.name || 'Unknown' }} ·
                         {{ formatDate(doc.uploadedAt) }} ·
@@ -190,7 +190,7 @@ import { extractApiErrorMessage, formatBytes, formatDate } from '../../shared/ut
                       <button
                         type="button"
                         (click)="openDocument(doc, true)"
-                        class="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-blue-700 hover:bg-blue-50"
+                        class="inline-flex items-center gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-xs font-medium text-blue-700 hover:bg-blue-50 dark:text-blue-400 dark:hover:bg-blue-950/50"
                       >
                         <svg lucideFileSearch [size]="14"></svg>
                         Preview
@@ -198,7 +198,7 @@ import { extractApiErrorMessage, formatBytes, formatDate } from '../../shared/ut
                       <button
                         type="button"
                         (click)="openDocument(doc, false)"
-                        class="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                        class="inline-flex items-center gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-xs font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
                       >
                         <svg lucideEye [size]="14"></svg>
                         Details
@@ -211,34 +211,34 @@ import { extractApiErrorMessage, formatBytes, formatDate } from '../../shared/ut
           </div>
 
           <!-- Category Distribution -->
-          <div class="rounded-2xl border border-slate-200 bg-white p-5">
-            <div class="flex items-center justify-between pb-4 border-b border-slate-100">
+          <div class="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5">
+            <div class="flex items-center justify-between pb-4 border-b border-[var(--border-subtle)]">
               <div>
-                <h3 class="text-base font-semibold text-slate-900">Category Distribution</h3>
-                <p class="text-xs text-slate-500">Document count by category</p>
+                <h3 class="text-base font-semibold text-[var(--text-primary)]">Category Distribution</h3>
+                <p class="text-xs text-[var(--text-muted)]">Document count by category</p>
               </div>
               @if (authService.isAdmin()) {
-                <a routerLink="/categories" class="text-xs font-semibold text-blue-600 hover:text-blue-700">
+                <a routerLink="/categories" class="text-xs font-semibold text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300">
                   Manage
                 </a>
               }
             </div>
 
             @if (data.categoryDistribution.length === 0) {
-              <p class="py-8 text-center text-sm text-slate-500">No categories configured.</p>
+              <p class="py-8 text-center text-sm text-[var(--text-muted)]">No categories configured.</p>
             } @else {
               <div class="mt-4 space-y-4">
                 @for (cat of data.categoryDistribution; track cat._id) {
                   <div>
                     <div class="flex items-center justify-between text-sm">
-                      <span class="font-medium text-slate-800">{{ cat.name }}</span>
-                      <span class="text-xs font-medium text-slate-500">
+                      <span class="font-medium text-[var(--text-secondary)]">{{ cat.name }}</span>
+                      <span class="text-xs font-medium text-[var(--text-muted)]">
                         {{ cat.count }} {{ cat.count === 1 ? 'doc' : 'docs' }} · {{ formatBytes(cat.totalSize) }}
                       </span>
                     </div>
-                    <div class="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-slate-100">
+                    <div class="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-[var(--bg-subtle)]">
                       <div
-                        class="h-full rounded-full bg-blue-600 transition-all duration-300"
+                        class="h-full rounded-full bg-blue-600 dark:bg-blue-500 transition-all duration-300"
                         [style.width.%]="getPercentage(cat.count, data.totalDocuments)"
                       ></div>
                     </div>

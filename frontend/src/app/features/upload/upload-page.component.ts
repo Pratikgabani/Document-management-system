@@ -44,16 +44,16 @@ const MAX_SIZE_BYTES = 10 * 1024 * 1024; // 10 MB
   ],
   template: `
     <div class="mx-auto max-w-3xl space-y-6">
-      <div class="rounded-2xl border border-slate-200 bg-white p-6">
+      <div class="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6">
         <div class="mb-6">
-          <h2 class="text-lg font-semibold text-slate-900">Upload New Document</h2>
-          <p class="mt-1 text-sm text-slate-500">
+          <h2 class="text-lg font-semibold text-[var(--text-primary)]">Upload New Document</h2>
+          <p class="mt-1 text-sm text-[var(--text-muted)]">
             Supported formats: PDF, DOC, DOCX, XLS, XLSX, PNG, JPG, JPEG (max 10 MB). Duplicate files are detected automatically via SHA-256 checksum.
           </p>
         </div>
 
         @if (errorMessage()) {
-          <div class="mb-5 flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 p-3.5 text-sm text-rose-700">
+          <div class="mb-5 flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 p-3.5 text-sm text-rose-700 dark:border-rose-800/70 dark:bg-rose-950/50 dark:text-rose-300">
             <svg lucideCircleExclamationPoint [size]="18" class="mt-0.5 shrink-0"></svg>
             <span>{{ errorMessage() }}</span>
           </div>
@@ -62,8 +62,8 @@ const MAX_SIZE_BYTES = 10 * 1024 * 1024; // 10 MB
         <form [formGroup]="form" (ngSubmit)="onSubmit()" class="space-y-5">
           <!-- Drag & Drop Zone -->
           <div>
-            <label class="block text-sm font-medium text-slate-700 mb-2">
-              File Attachment <span class="text-rose-600">*</span>
+            <label class="block text-sm font-medium text-[var(--text-secondary)] mb-2">
+              File Attachment <span class="text-rose-600 dark:text-rose-400">*</span>
             </label>
 
             @if (!selectedFile()) {
@@ -73,39 +73,39 @@ const MAX_SIZE_BYTES = 10 * 1024 * 1024; // 10 MB
                 (drop)="onDrop($event)"
                 (click)="fileInput.click()"
                 class="flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed p-8 text-center transition-colors"
-                [class.border-blue-500]="dragging()"
-                [class.bg-blue-50/50]="dragging()"
-                [class.border-slate-300]="!dragging()"
-                [class.bg-slate-50/60]="!dragging()"
-                [class.hover:border-blue-400]="!dragging()"
+                [class]="
+                  dragging()
+                    ? 'border-blue-500 bg-blue-50/50 dark:border-blue-400 dark:bg-blue-950/35'
+                    : 'border-[var(--border-strong)] bg-[var(--bg-subtle)] hover:border-blue-400 dark:hover:border-blue-500'
+                "
               >
-                <div class="flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-50 text-blue-600">
+                <div class="flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-50 text-blue-600 dark:bg-blue-950/60 dark:text-blue-400">
                   <svg lucideFileUp [size]="24"></svg>
                 </div>
-                <p class="mt-3 text-sm font-semibold text-slate-900">
-                  Drag and drop your file here, or <span class="text-blue-600">browse</span>
+                <p class="mt-3 text-sm font-semibold text-[var(--text-primary)]">
+                  Drag and drop your file here, or <span class="text-blue-600 dark:text-blue-400">browse</span>
                 </p>
-                <p class="mt-1 text-xs text-slate-500">
+                <p class="mt-1 text-xs text-[var(--text-muted)]">
                   PDF, DOC, DOCX, XLS, XLSX, PNG, JPG, JPEG up to 10 MB
                 </p>
               </div>
             } @else {
               @if (selectedFile(); as file) {
-                <div class="flex items-center justify-between gap-4 rounded-2xl border border-blue-200 bg-blue-50/40 p-4">
+                <div class="flex items-center justify-between gap-4 rounded-2xl border border-blue-200 bg-blue-50/40 dark:border-blue-800/70 dark:bg-blue-950/35 p-4">
                   <div class="flex items-center gap-3 min-w-0">
                     <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white">
                       <svg lucideFileText [size]="18"></svg>
                     </div>
                     <div class="min-w-0">
-                      <p class="truncate text-sm font-semibold text-slate-900">{{ file.name }}</p>
-                      <p class="text-xs text-slate-500">{{ formatBytes(file.size) }}</p>
+                      <p class="truncate text-sm font-semibold text-[var(--text-primary)]">{{ file.name }}</p>
+                      <p class="text-xs text-[var(--text-muted)]">{{ formatBytes(file.size) }}</p>
                     </div>
                   </div>
                   <button
                     type="button"
                     [disabled]="uploading()"
                     (click)="clearFile()"
-                    class="rounded-lg p-1.5 text-slate-500 hover:bg-white hover:text-slate-800 disabled:opacity-50"
+                    class="rounded-lg p-1.5 text-[var(--text-muted)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)] disabled:opacity-50"
                     aria-label="Remove selected file"
                   >
                     <svg lucideX [size]="18"></svg>
@@ -123,37 +123,37 @@ const MAX_SIZE_BYTES = 10 * 1024 * 1024; // 10 MB
             />
 
             @if (fileError()) {
-              <p class="mt-1.5 text-xs text-rose-600">{{ fileError() }}</p>
+              <p class="mt-1.5 text-xs text-rose-600 dark:text-rose-400">{{ fileError() }}</p>
             }
           </div>
 
           <!-- Document Name -->
           <div>
-            <label for="docName" class="block text-sm font-medium text-slate-700">
-              Document Name <span class="text-rose-600">*</span>
+            <label for="docName" class="block text-sm font-medium text-[var(--text-secondary)]">
+              Document Name <span class="text-rose-600 dark:text-rose-400">*</span>
             </label>
             <input
               id="docName"
               type="text"
               formControlName="name"
               placeholder="e.g., Q4 Vendor Service Agreement"
-              class="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+              class="mt-1.5 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-input)] px-3.5 py-2.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
             />
             @if (form.controls.name.touched && form.controls.name.invalid) {
-              <p class="mt-1 text-xs text-rose-600">Document name is required (max 150 characters).</p>
+              <p class="mt-1 text-xs text-rose-600 dark:text-rose-400">Document name is required (max 150 characters).</p>
             }
           </div>
 
           <!-- Category & Uploader -->
           <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
-              <label for="category" class="block text-sm font-medium text-slate-700">
-                Category <span class="text-rose-600">*</span>
+              <label for="category" class="block text-sm font-medium text-[var(--text-secondary)]">
+                Category <span class="text-rose-600 dark:text-rose-400">*</span>
               </label>
               <select
                 id="category"
                 formControlName="category"
-                class="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+                class="mt-1.5 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-input)] px-3.5 py-2.5 text-sm text-[var(--text-primary)] focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
               >
                 <option value="" disabled>Select a category</option>
                 @for (cat of categories(); track cat._id) {
@@ -161,44 +161,44 @@ const MAX_SIZE_BYTES = 10 * 1024 * 1024; // 10 MB
                 }
               </select>
               @if (form.controls.category.touched && form.controls.category.invalid) {
-                <p class="mt-1 text-xs text-rose-600">Please select a category.</p>
+                <p class="mt-1 text-xs text-rose-600 dark:text-rose-400">Please select a category.</p>
               }
             </div>
 
             <div>
-              <label class="block text-sm font-medium text-slate-700">Uploaded By</label>
-              <div class="mt-1.5 flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-700">
-                <svg lucideUser [size]="15" class="shrink-0 text-slate-400"></svg>
+              <label class="block text-sm font-medium text-[var(--text-secondary)]">Uploaded By</label>
+              <div class="mt-1.5 flex items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3.5 py-2.5 text-sm text-[var(--text-secondary)]">
+                <svg lucideUser [size]="15" class="shrink-0 text-[var(--text-muted)]"></svg>
                 <span class="truncate font-medium">{{ authService.currentUser()?.name }}</span>
-                <span class="truncate text-xs text-slate-400">({{ authService.currentUser()?.email }})</span>
+                <span class="truncate text-xs text-[var(--text-muted)]">({{ authService.currentUser()?.email }})</span>
               </div>
             </div>
           </div>
 
           <!-- Description -->
           <div>
-            <label for="description" class="block text-sm font-medium text-slate-700">Description</label>
+            <label for="description" class="block text-sm font-medium text-[var(--text-secondary)]">Description</label>
             <textarea
               id="description"
               rows="3"
               formControlName="description"
               placeholder="Optional summary or notes about this document..."
-              class="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+              class="mt-1.5 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-input)] px-3.5 py-2.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
             ></textarea>
           </div>
 
           <!-- Progress Bar -->
           @if (uploading()) {
-            <div class="space-y-1.5 rounded-xl border border-slate-200 bg-slate-50 p-3.5">
-              <div class="flex items-center justify-between text-xs font-medium text-slate-700">
+            <div class="space-y-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-3.5">
+              <div class="flex items-center justify-between text-xs font-medium text-[var(--text-secondary)]">
                 <span>
                   {{ uploadProgress() < 100 ? 'Uploading file...' : 'Processing & storing in Cloudinary...' }}
                 </span>
                 <span>{{ uploadProgress() }}%</span>
               </div>
-              <div class="h-2 w-full overflow-hidden rounded-full bg-slate-200">
+              <div class="h-2 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
                 <div
-                  class="h-full rounded-full bg-blue-600 transition-all duration-200"
+                  class="h-full rounded-full bg-blue-600 dark:bg-blue-500 transition-all duration-200"
                   [style.width.%]="uploadProgress()"
                 ></div>
               </div>
@@ -206,10 +206,10 @@ const MAX_SIZE_BYTES = 10 * 1024 * 1024; // 10 MB
           }
 
           <!-- Actions -->
-          <div class="flex items-center justify-end gap-3 border-t border-slate-100 pt-5">
+          <div class="flex items-center justify-end gap-3 border-t border-[var(--border-subtle)] pt-5">
             <a
               routerLink="/documents"
-              class="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
+              class="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2.5 text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
             >
               Cancel
             </a>

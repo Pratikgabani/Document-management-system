@@ -109,3 +109,24 @@ Executed against live `http://localhost:4200` (Angular) and `http://localhost:50
 | Responsive mobile layout (`390x844`) | `admin` | Mobile menu drawer opens/closes cleanly and `/documents` switches to mobile card view without horizontal overflow | Confirmed visually via screenshots (`Open menu` / `Close sidebar` drawer and mobile document cards) | **PASS** |
 | Console & network error check | All | Zero unexpected JS/CORS/5xx errors | `0` unexpected JS/CORS/5xx errors (only expected `401` on logged-out `/me` & `403` on deactivated user login test) | **PASS** |
 | Live Chrome upload via `upload_file` & `evaluate_script` JS inspection | `user` | Upload `qa-sample.pdf`/`.jpg`/`.docx` inside Chrome and inspect `window.localStorage` via JS | **Blocked by MCP tool permissions**: `chrome_devtools:upload_file` returned `Access denied ... not within any of the configured workspace roots`, and `chrome_devtools:evaluate_script` returned `Permission denied for mcp`. *(Upload/preview/delete of PDF/JPG/DOCX/XLSX and `localStorage` absence are covered by `test-preview-and-resources.js` and `auth.service.spec.ts`.)* | **Blocked (Tool)** |
+
+---
+
+## 5. Application-Wide Dark Mode & Light Mode Verification
+
+**Commands Executed**:
+```powershell
+cd d:\Document-management-system\frontend
+npx ng build
+npx ng test --watch=false
+```
+
+- **Production Build**: **PASS** — `453.73 kB` initial bundle (`styles` `46.59 kB`, all lazy chunks built in `8.908s`), `0` errors.
+- **Vitest Suite**: **PASS** — `14` test files, `35` tests passed (`Duration: 31.68s`).
+
+| Test / Check | Context | Expected Result | Observed Result | Status |
+|---|---|---|---|---|
+| `src/app/core/services/theme.service.spec.ts` | `ThemeService` + `localStorage` | Defaults to Light, falls back to `prefers-color-scheme: dark` until overridden, persists `dms_theme`, updates `.dark` & `data-theme`, avoids storing auth tokens | `3` tests passed (`70ms`) | **PASS** |
+| `src/app/shared/components/app-layout/app-layout.component.spec.ts` | Sidebar theme toggle & footer lock | Segmented Light/Dark toggle renders inside fixed sidebar footer (`mt-auto shrink-0`, `lg:sticky lg:h-screen`) and switches root theme state | `3` tests passed (`348ms`) | **PASS** |
+| `src/app/features/auth/login-page.component.spec.ts` & `register-page.component.spec.ts` | Auth page toggles | Compact Sun/Moon toggle switches between Dark and Light modes and persists `dms_theme` | `3` tests passed each (`263ms` / `345ms`) | **PASS** |
+| Live Chrome DevTools DOM check for Dark Mode across `http://localhost:4200` | Chrome MCP (`list_pages`) | Inspect rendered Light/Dark contrast, bounding rects, reload FOUC prevention, and mobile viewport live | **Blocked**: `Could not find DevToolsActivePort for chrome at C:\Users\GABANI\AppData\Local\Google\Chrome\User Data\DevToolsActivePort` | **Blocked (Remote Debugging Off)** |

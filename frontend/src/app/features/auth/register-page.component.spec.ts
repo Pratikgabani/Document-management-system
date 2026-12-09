@@ -4,6 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { vi } from 'vitest';
 import { environment } from '../../../environments/environment';
+import { THEME_STORAGE_KEY } from '../../core/services/theme.service';
 import { RegisterPageComponent } from './register-page.component';
 
 describe('RegisterPageComponent', () => {
@@ -22,6 +23,9 @@ describe('RegisterPageComponent', () => {
 
   afterEach(() => {
     httpMock.verify();
+    localStorage.removeItem(THEME_STORAGE_KEY);
+    document.documentElement.classList.remove('dark');
+    document.documentElement.removeAttribute('data-theme');
   });
 
   it('rejects short password (< 8 chars) and handles duplicate email error', () => {
@@ -72,5 +76,27 @@ describe('RegisterPageComponent', () => {
     });
 
     expect(navSpy).toHaveBeenCalledWith(['/dashboard']);
+  });
+
+  it('allows switching between Light and Dark mode on the registration page', () => {
+    const fixture = TestBed.createComponent(RegisterPageComponent);
+    fixture.detectChanges();
+
+    const root = fixture.nativeElement as HTMLElement;
+    const darkBtn = root.querySelector('button[aria-label="Switch to Dark mode"]') as HTMLButtonElement | null;
+    const lightBtn = root.querySelector('button[aria-label="Switch to Light mode"]') as HTMLButtonElement | null;
+
+    expect(darkBtn).toBeTruthy();
+    expect(lightBtn).toBeTruthy();
+
+    darkBtn?.click();
+    fixture.detectChanges();
+    expect(document.documentElement.classList.contains('dark')).toBe(true);
+    expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe('dark');
+
+    lightBtn?.click();
+    fixture.detectChanges();
+    expect(document.documentElement.classList.contains('dark')).toBe(false);
+    expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe('light');
   });
 });
