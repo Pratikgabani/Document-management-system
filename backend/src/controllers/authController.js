@@ -1,12 +1,18 @@
 const authService = require('../services/authService');
+const {
+  AUTH_COOKIE_NAME,
+  getAuthCookieOptions,
+  getClearAuthCookieOptions,
+} = require('../config/auth');
 
 const register = async (req, res, next) => {
   try {
     const result = await authService.registerUser(req.body || {});
+    res.cookie(AUTH_COOKIE_NAME, result.token, getAuthCookieOptions(req));
     res.status(201).json({
       success: true,
       message: 'Account registered successfully',
-      data: result,
+      data: { user: result.user },
     });
   } catch (err) {
     next(err);
@@ -16,10 +22,11 @@ const register = async (req, res, next) => {
 const login = async (req, res, next) => {
   try {
     const result = await authService.loginUser(req.body || {});
+    res.cookie(AUTH_COOKIE_NAME, result.token, getAuthCookieOptions(req));
     res.status(200).json({
       success: true,
       message: 'Signed in successfully',
-      data: result,
+      data: { user: result.user },
     });
   } catch (err) {
     next(err);
@@ -29,6 +36,7 @@ const login = async (req, res, next) => {
 const logout = async (req, res, next) => {
   try {
     await authService.logoutUser(req.authToken, req.authPayload);
+    res.clearCookie(AUTH_COOKIE_NAME, getClearAuthCookieOptions(req));
     res.status(200).json({
       success: true,
       message: 'Signed out successfully',

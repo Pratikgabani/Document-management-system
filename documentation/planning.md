@@ -1,164 +1,109 @@
-# Document Management System — Project Planning
+# Document Management System — Project Planning & Schema Design
 
 ## 1. Requirement Understanding
 
 ### Objective
-Build a full-stack Document Management System (DMS) for the **Spreadme AI-Driven Development Test** that enables users to upload, categorize, search, filter, sort, paginate, inspect metadata, preview, download, and delete documents, as well as manage categories and view live dashboard analytics.
+Build a full-stack, authenticated Document Management System (DMS) for the **Spreadme AI-Driven Development Test** that enables authenticated users to upload, categorize, search, filter, sort, paginate, inspect metadata, preview, download, and manage documents, while Administrators manage categories and users.
 
-### Functional Scope
-- **Dashboard**: Real-time statistics from MongoDB (Total Documents, Documents Uploaded This Month, Total Categories, Total Storage Used), recently uploaded documents, recent document activity, category-wise document distribution, and quick navigation actions.
-- **Document Upload**: Drag-and-drop and file-picker upload supporting `PDF`, `DOC`, `DOCX`, `XLS`, `XLSX`, `PNG`, `JPG`, `JPEG` up to **10 MB**. Form captures Document Name, Category, Description, Uploaded By (defaulting to `Admin`), and File Attachment. Enforces backend extension/MIME/size validation and SHA-256 checksum duplicate detection.
-- **Document Listing & Details**: Server-side search (by name, description, uploader), category filter, upload date sorting (`newest`/`oldest`), and pagination with page size selection. Includes a Document Details view/modal with metadata and secure inline preview for PDFs and images, plus download and delete actions with confirmation.
-- **Category Management**: Full CRUD for categories (`Contracts`, `Invoices`, `Reports`, `HR`, `Other` seeded by default), duplicate name prevention, per-category document counts, and deletion protection if documents are assigned to the category.
-- **Security & Validation**: Server-side validation, input sanitization, safe unique storage IDs, no public/unrestricted Cloudinary URLs or secrets exposed to the client, and cleanup of temporary upload files.
-
-### Identified Ambiguities & Technical Conflicts
-1. **Database Selection (PDF vs. Spec)**:
-   - *Conflict*: The original assignment PDF permits MongoDB or MySQL and lists an optional `Users` entity.
-   - *Resolution*: `projec_spec.md` standardizes on **MongoDB Atlas (M0 free tier)** with Mongoose, using `Documents` and `Categories` collections without a `Users` collection (static `Admin` identity).
-2. **File Storage & Cloudinary Delivery Type**:
-   - *Conflict/Nuance*: `projec_spec.md` specifies `resource_type: 'raw'` for general document storage and requests private/authenticated delivery as well as inline previews for PDFs/images, while warning not to assume ordinary image URLs work for raw files. Additionally, Cloudinary free-tier accounts may restrict raw PDF delivery unless enabled in account security settings, and `raw` URLs do not automatically set inline/attachment headers for all file types.
-   - *Resolution*: Upload all supported document types as `resource_type: 'raw'` with `type: 'authenticated'` (or `'private'`), generate unique UUID-based `public_id`s, and proxy both downloads (`Content-Disposition: attachment`) and inline previews (`Content-Disposition: inline` with stored MIME type) through Express backend endpoints using signed Cloudinary download URLs. This keeps credentials and raw Cloudinary URLs hidden from the frontend and ensures consistent headers across PDF, DOCX, XLSX, and images.
-3. **Specification Filename Discrepancy**:
-   - *Note*: The root specification file in the repository is named `projec_spec.md` (referred to as `PROJECT_SPEC.md` in instructions). It is kept intact as the single source of truth.
-4. **Dashboard "Recent Document Activity"**:
-   - *Ambiguity*: No separate `ActivityLog` collection is defined in the schema section.
-   - *Resolution*: Derive recent document activity directly from recent document records (`uploadedAt` timestamps and metadata) to avoid unnecessary schema overengineering while keeping all dashboard metrics 100% database-driven.
+### Reconciliation Summary (Original Brief vs. Updated `PROJECT_SPEC.md`)
+1. **Database Choice**: Original assignment brief permits MongoDB or MySQL with optional Users; `PROJECT_SPEC.md` standardizes on **MongoDB Atlas (M0 free tier)** with Mongoose (`Users`, `Categories`, and `Documents` collections).
+2. **Authentication & RBAC**: Added `User` model, `bcryptjs` password hashing, JWT authentication via `HttpOnly` cookies (with Bearer fallback for API testing and Origin/Referer CSRF protection on state-changing cookie requests), rate limiting on login/registration, and strict role-based authorization (`admin` vs. `user`).
+3. **Cloudinary `raw` Delivery**: All uploaded documents are stored in Cloudinary as `resource_type: 'raw'` with `type: 'authenticated'` and streamed through backend `/download` and `/preview` endpoints using short-lived signed URLs so secrets and raw storage URLs never reach the browser.
+4. **Legacy Document Migration**: `Document.uploadedBy` evolved from a free-text `String` to a required `ObjectId` referencing `User`. A non-destructive, idempotent migration script (`npm run migrate:documents`) maps legacy records by name/email or falls back to the seeded active Admin account without deleting files or metadata.
 
 ---
 
-## 2. Application Architecture
-
-The system follows a decoupled three-tier web architecture:
-
-- **Frontend (`frontend/`)**: Angular standalone-component SPA with TypeScript, Angular Router, Reactive Forms, HttpClient, Tailwind CSS, and Lucide icons. Deployed to **Vercel**.
-- **Backend (`backend/`)**: Node.js + Express REST API using a layered MVC/Service structure (`config/`, `controllers/`, `services/`, `models/`, `routes/`, `middleware/`, `utils/`). Deployed to **Render** (free web service).
-- **Database**: **MongoDB Atlas** (M0 free tier) accessed via Mongoose ODM.
-- **Cloud File Storage**: **Cloudinary** (free plan) accessed strictly from the backend via the official Cloudinary Node.js SDK. Temporary uploads are handled via Multer (memory or `/tmp` with immediate cleanup) so no permanent files rely on Render's ephemeral filesystem.
+## 2. Application Architecture & Major Modules
 
 ```
-[Angular SPA (Vercel)]
-        │  HTTPS / REST (JSON + FormData / Blob)
+[Angular 21 SPA (Vercel)]
+        │  HTTPS / REST (HttpOnly Cookie + Credentials / FormData / Blob)
         ▼
-[Express REST API (Render)] ──► [MongoDB Atlas M0] (Metadata & Categories)
+[Express REST API (Render)] ──► [MongoDB Atlas M0] (Users, Categories, Documents)
         │
         └──► [Cloudinary Free Plan] (Authenticated Raw Binary Assets)
 ```
+
+### Backend Modules (`backend/src/`)
+- `config/`: `database.js` (Atlas connection, Windows DNS SRV fallback, default category seed), `cloudinary.js` (SDK init & ping), `auth.js` (JWT config, cookie options, allowed origins).
+- `models/`: `User.js`, `Category.js`, `Document.js`.
+- `middleware/`: `authMiddleware.js` (`authenticate`, `authorizeRoles`, CSRF origin check), `rateLimitMiddleware.js` (auth brute-force protection), `uploadMiddleware.js` (Multer temp storage, 10 MB limit, extension/MIME filter), `errorHandler.js` (centralized error mapping + temp file cleanup).
+- `services/`: `authService.js`, `userService.js`, `categoryService.js`, `documentService.js`, `cloudinaryService.js`, `dashboardService.js`.
+- `controllers/` & `routes/`: Thin HTTP adapters for `/api/auth`, `/api/users`, `/api/categories`, `/api/documents`, and `/api/dashboard`.
+- `scripts/`: `seedAdmin.js` (env-driven Admin bootstrap) and `migrateLegacyDocuments.js` (idempotent schema & index migration).
 
 ---
 
 ## 3. Database Schema Design (MongoDB / Mongoose)
 
-### `Categories` Collection
+### A. `Users` Collection
 | Field | Type | Constraints / Notes |
 |---|---|---|
-| `_id` | ObjectId | Auto-generated primary key |
-| `name` | String | Required, trimmed, unique (case-insensitive check on write) |
-| `description` | String | Optional, trimmed |
-| `createdAt` | Date | Managed by Mongoose `timestamps: true` |
-| `updatedAt` | Date | Managed by Mongoose `timestamps: true` |
+| `_id` | ObjectId | Primary key |
+| `name` | String | Required, trimmed, 2–80 chars |
+| `email` | String | Required, **unique index**, lowercase, trimmed, regex-validated |
+| `password` | String | Required, min 8 chars, `select: false`, `bcryptjs` hash (cost 12) |
+| `role` | String | Enum `['admin', 'user']`, default `'user'` |
+| `isActive` | Boolean | Default `true` |
+| `createdAt`, `updatedAt` | Date | Mongoose `timestamps: true` |
 
-**Default Seed Categories**: `Contracts`, `Invoices`, `Reports`, `HR`, `Other`.
-
-### `Documents` Collection
+### B. `Categories` Collection
 | Field | Type | Constraints / Notes |
 |---|---|---|
-| `_id` | ObjectId | Auto-generated primary key |
-| `name` | String | Required, trimmed |
-| `originalFileName` | String | Required |
-| `fileType` | String | Required (MIME type / normalized extension) |
-| `fileSize` | Number | Required (bytes, max 10 MB) |
+| `_id` | ObjectId | Primary key |
+| `name` | String | Required, trimmed, **unique index** (case-insensitive check on write), max 60 chars |
+| `description` | String | Optional, trimmed, max 250 chars |
+| `createdAt`, `updatedAt` | Date | Mongoose `timestamps: true` |
+
+**Seeded Defaults** (when empty): `Contracts`, `Invoices`, `Reports`, `HR`, `Other`.
+
+### C. `Documents` Collection
+| Field | Type | Constraints / Notes |
+|---|---|---|
+| `_id` | ObjectId | Primary key |
+| `name` | String | Required, trimmed, max 150 chars |
+| `description` | String | Optional, trimmed, max 1000 chars |
 | `category` | ObjectId | Required, ref `'Category'`, indexed |
-| `description` | String | Optional, trimmed |
-| `uploadedBy` | String | Required (defaults to `'Admin'`) |
-| `uploadedAt` | Date | Default `Date.now`, indexed for sorting |
-| `checksum` | String | Required, **unique index** (SHA-256 hex) |
-| `cloudinaryPublicId` | String | Required, excluded from public API projections where unnecessary |
-| `cloudinaryAssetId` | String | Required |
-| `cloudinaryResourceType` | String | Required (e.g., `'raw'`) |
-| `cloudinaryDeliveryType` | String | Required (e.g., `'authenticated'` or `'private'`) |
-| `secureUrl` | String | Optional internal reference (never exposed to Angular client) |
+| `uploadedBy` | ObjectId | Required, ref `'User'`, indexed (derived from JWT on upload) |
+| `originalFileName` | String | Required, sanitized basename |
+| `fileType` | String | Required, uppercase extension (`PDF`, `DOC`, `DOCX`, `XLS`, `XLSX`, `PNG`, `JPG`, `JPEG`) |
+| `mimeType` | String | Required, lowercase MIME type |
+| `fileSize` | Number | Required (bytes, max 10 MB) |
+| `checksum` | String | Required, **unique index** (SHA-256 hex digest) |
+| `cloudinaryPublicId` | String | Required, omitted from API DTOs |
+| `cloudinaryAssetId` | String | Required, omitted from API DTOs |
+| `cloudinaryResourceType` | String | Required (`'raw'`), omitted from API DTOs |
+| `cloudinaryDeliveryType` | String | Required (`'authenticated'`), omitted from API DTOs |
+| `secureUrl` | String | Optional internal ref, `select: false` |
+| `uploadedAt` | Date | Default `Date.now`, indexed descending (`{ uploadedAt: -1 }`) |
+| `createdAt`, `updatedAt` | Date | Mongoose `timestamps: true` |
 
 **Indexes**:
-- `checksum`: `{ unique: true }` (prevents race-condition duplicates).
-- `category`: `{ category: 1 }`.
-- `uploadedAt`: `{ uploadedAt: -1 }`.
-- Text/Search support: index or regex-escaped queries across `name`, `description`, and `uploadedBy`.
+- `checksum`: `{ unique: true }`
+- `category`: `{ category: 1 }`
+- `uploadedBy`: `{ uploadedBy: 1 }`
+- `uploadedAt`: `{ uploadedAt: -1 }`
+- Text index: `{ name: 'text', description: 'text' }`
 
 ---
 
-## 4. API List
+## 4. Data Flow & Security Strategy
 
-| Method | Endpoint | Purpose |
-|---|---|---|
-| `GET` | `/api/health` | Health check for local & Render monitoring |
-| `GET` | `/api/dashboard/stats` | Aggregated stats, recent documents, category distribution |
-| `GET` | `/api/categories` | List all categories with document counts |
-| `POST` | `/api/categories` | Create a new category |
-| `PUT` | `/api/categories/:id` | Update category name/description |
-| `DELETE` | `/api/categories/:id` | Delete category (blocked if assigned documents exist) |
-| `POST` | `/api/documents` | Upload document (Multer + validation + SHA-256 + Cloudinary + MongoDB) |
-| `GET` | `/api/documents` | List documents (`search`, `category`, `sortBy`, `order`, `page`, `limit`) |
-| `GET` | `/api/documents/:id` | Retrieve single document metadata |
-| `GET` | `/api/documents/:id/download` | Securely download document stream with original filename & MIME type |
-| `GET` | `/api/documents/:id/preview` | Securely stream PDF/image inline for in-app preview |
-| `DELETE` | `/api/documents/:id` | Delete asset from Cloudinary and metadata from MongoDB |
+### Authentication & Session Flow
+1. User registers (`POST /api/auth/register` — forced `role: 'user'`) or logs in (`POST /api/auth/login`), rate-limited to 20 attempts per 15 min window.
+2. Backend validates credentials with `bcryptjs`, verifies `isActive: true`, signs JWT with `JWT_SECRET`, and sets an `HttpOnly` cookie (`dms_token`, `SameSite=Lax` in dev, `SameSite=None; Secure` in prod). Raw JWTs are never returned in JSON bodies.
+3. State-changing cookie requests validate `Origin`/`Referer` against `CLIENT_URL`.
+4. `POST /api/auth/logout` revokes the JWT in memory and clears the cookie.
+
+### Upload, Download & Delete Consistency
+- **Upload**: Multer temp file (`os.tmpdir()`, UUID name) -> validate extension + MIME + 10 MB -> SHA-256 checksum -> reject duplicate (`409`) -> Cloudinary `raw`/`authenticated` upload -> MongoDB save (compensating Cloudinary delete on DB failure) -> `finally` temp file cleanup.
+- **Download/Preview**: Backend verifies JWT, builds a 2-minute signed Cloudinary URL, and streams bytes with `Content-Disposition` (`attachment` or `inline`).
+- **Delete**: Verifies `admin` or `doc.uploadedBy === req.user._id` (`403` otherwise) -> deletes Cloudinary asset first -> deletes MongoDB record only when Cloudinary deletion succeeds (or reports asset already absent).
 
 ---
 
-## 5. Frontend Pages & Components
-
-### Layout Shell
-- **Sidebar**: Application logo/brand (`DocVault` / DMS), navigation links (`Dashboard`, `All Documents`, `Upload Document`, `Categories`), responsive drawer toggle for mobile/tablet.
-- **Top Navigation Bar**: Current page title, quick search trigger, static `Admin` profile badge, and `Upload Document` CTA button.
-
-### Pages & Feature Components
-- **DashboardPage**: 4 stat cards (Total Documents, Uploaded This Month, Total Categories, Total Storage Used), Category Distribution visualization (CSS/SVG progress bars backed by real counts), Recently Uploaded Documents table, Recent Activity list, and quick action buttons.
-- **DocumentsListPage**: Search bar, category filter dropdown, sort selector (newest/oldest), page size selector, pagination controls, responsive table/card list, and action buttons (Details, Download, Delete).
-- **DocumentDetailsModal / View**: Full metadata display, inline preview (`<iframe>` / `<img>` using authenticated blob/proxy route for PDF & images), download button, and fallback message for Office files (`DOC/DOCX/XLS/XLSX`).
-- **UploadDocumentPage**: Drag-and-drop zone + file input, selected file summary, Reactive Form (Document Name, Category, Description, Uploaded By), validation messages, HTTP upload progress bar, and duplicate/error feedback.
-- **CategoriesPage**: Category table/cards with document counts, Add/Edit category modal/form, and Delete confirmation dialog with dependency protection feedback.
-- **Shared Components**: Confirmation Dialog, Toast/Notification Banner, Loading Spinner/Skeleton, File Type Badge.
-
----
-
-## 6. Data Flow
-
-### Document Upload Flow
-1. User drops/selects a file and fills metadata in Angular Reactive Form.
-2. Angular sends `multipart/form-data` (`FormData`) via `HttpClient` (`reportProgress: true`) to `POST /api/documents`.
-3. Express + Multer receives the file (enforcing 10 MB limit) into temporary storage/buffer.
-4. Backend validates file extension, MIME type, size, and required fields (including valid Category ObjectId).
-5. Backend computes SHA-256 checksum via Node `crypto`.
-6. Backend checks MongoDB for an existing document with the same checksum; if found, cleans up temp file and returns `409 Conflict`.
-7. Backend uploads file to Cloudinary (`resource_type: 'raw'`, authenticated/private delivery, unique `public_id`).
-8. Backend inserts document metadata + Cloudinary identifiers into MongoDB.
-9. *Compensating rollback*: If MongoDB insertion fails (including `11000` duplicate key race condition), backend deletes the newly uploaded Cloudinary asset before returning an error.
-10. Temp file is always cleaned up in a `finally` block; backend returns `201 Created` with sanitized document metadata.
-
-### Document Download & Delete Flow
-- **Download**: Angular requests `GET /api/documents/:id/download` (`responseType: 'blob'`). Backend fetches metadata from MongoDB, generates a time-limited signed Cloudinary URL, streams/fetches the binary, and sends it to the browser with `Content-Disposition: attachment` and original filename/MIME type.
-- **Delete**: User confirms deletion in Angular dialog -> `DELETE /api/documents/:id` -> Backend fetches metadata -> Deletes asset from Cloudinary first (verifying result is `ok` or `not found` handled explicitly) -> Removes MongoDB record -> Returns `200 OK`. If Cloudinary deletion fails, MongoDB record is preserved and an error is returned to prevent orphaned cloud files.
-
----
-
-## 7. Cloudinary Integration Strategy
-
-- Configured via `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, and `CLOUDINARY_API_SECRET` in `backend/src/config/cloudinary.js`.
-- Upload with `resource_type: 'raw'`, `type: 'authenticated'` (fallback/documented note if account settings require `'private'`), unique `public_id: "dms/<uuid><ext>"`, and `use_filename: false` so user filenames never dictate storage paths.
-- Store `cloudinaryPublicId`, `cloudinaryAssetId`, `cloudinaryResourceType`, and `cloudinaryDeliveryType` in MongoDB; omit `secureUrl` and internal Cloudinary fields from API responses to Angular.
-- Respect free-plan limits (10 MB max per raw/image file, monthly credit/bandwidth quotas).
-
----
-
-## 8. Development Approach, Assumptions & Technical Decisions
-
-- **Approach**: Phased delivery (Phase 1: Analysis & Setup -> Phase 2: Backend & DB/Cloudinary -> Phase 3: Angular UI & Integration -> Phase 4: End-to-End Testing -> Phase 5: Docs & Deployment).
-- **Assumptions**:
-  - Single-workspace demonstration app with static `Admin` identity (no multi-user auth/RBAC, per spec Section 9).
-  - Local development requires user-supplied MongoDB Atlas URI and Cloudinary credentials in `backend/.env`.
-  - Multer `memoryStorage` or temporary `os.tmpdir()` with `fs.unlink` cleanup is used so Render's ephemeral filesystem never accumulates files; since max file size is 10 MB, `os.tmpdir()` or `memoryStorage` is safe and fast. Using `os.tmpdir()` + streaming or `memoryStorage` + `upload_stream` avoids disk leftovers altogether; we will evaluate `memoryStorage` + `upload_stream` vs temp file in `os.tmpdir()` during Phase 2 (`os.tmpdir()` with `finally` cleanup works cleanly with `cloudinary.uploader.upload` and `fs.createReadStream` for SHA-256).
-- **Key Technical Decisions**:
-  - **Standalone Angular Components + Tailwind CSS**: Modern Angular architecture without NgModule boilerplate, paired with utility-first Tailwind styling for a clean enterprise SaaS aesthetic.
-  - **Backend Download/Preview Proxy**: Prevents leaking signed/private Cloudinary URLs to the frontend and avoids CORS/header issues when previewing PDFs or downloading `raw` assets with original filenames.
-  - **Lucide Icons (`lucide-angular`)**: Consistent, crisp vector iconography without emojis.
+## 5. Milestones & Implementation Decisions
+- **Phase 1**: Project scaffolding & tooling (Done).
+- **Phase 2**: Backend foundation, auth, RBAC, Cloudinary, categories, documents, dashboard, user management, and migration reconciliation (Done).
+- **Phase 3/4**: Angular standalone UI (`frontend/` implemented with Bearer token interceptor; next step: align Angular `AuthService` & interceptor with `HttpOnly` cookie credentials + `PATCH /api/users/:id/status|role`).
+- **Phase 5/6**: Full-stack integration testing & Render/Vercel deployment.

@@ -17,6 +17,7 @@ import {
 } from '@lucide/angular';
 import { filter } from 'rxjs';
 import { AuthService } from '../../../core/services/auth.service';
+import { ToastService } from '../../../core/services/toast.service';
 
 @Component({
   selector: 'app-layout',
@@ -239,6 +240,7 @@ import { AuthService } from '../../../core/services/auth.service';
 export class AppLayoutComponent {
   readonly authService = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly toast = inject(ToastService);
 
   readonly mobileMenuOpen = signal(false);
   readonly currentPath = signal(this.router.url);
@@ -246,11 +248,12 @@ export class AppLayoutComponent {
 
   readonly pageTitle = computed(() => {
     const path = this.currentPath().split('?')[0];
+    if (path.startsWith('/dashboard') || path === '/') return 'Dashboard';
     if (path.startsWith('/documents')) return 'All Documents';
     if (path.startsWith('/upload')) return 'Upload Document';
     if (path.startsWith('/categories')) return 'Category Management';
     if (path.startsWith('/users')) return 'User Management';
-    return 'Dashboard';
+    return 'Page Not Found';
   });
 
   constructor() {
@@ -270,6 +273,10 @@ export class AppLayoutComponent {
   }
 
   onLogout(): void {
-    this.authService.logout().subscribe();
+    this.authService.logout().subscribe({
+      complete: () => {
+        this.toast.info('You have been signed out.');
+      },
+    });
   }
 }

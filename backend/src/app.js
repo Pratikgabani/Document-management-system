@@ -1,20 +1,23 @@
-const express = require('express');
+const cookieParser = require('cookie-parser');
 const cors = require('cors');
+const express = require('express');
 const mongoose = require('mongoose');
 
+const { getAllowedOrigins } = require('./config/auth');
 const authRoutes = require('./routes/authRoutes');
 const userRoutes = require('./routes/userRoutes');
 const categoryRoutes = require('./routes/categoryRoutes');
 const documentRoutes = require('./routes/documentRoutes');
 const dashboardRoutes = require('./routes/dashboardRoutes');
+const ApiError = require('./utils/ApiError');
 const { errorHandler, notFoundHandler } = require('./middleware/errorHandler');
 
 const app = express();
 
-// CORS configuration supporting single or comma-separated CLIENT_URL origins
-const allowedOrigins = process.env.CLIENT_URL
-  ? process.env.CLIENT_URL.split(',').map((origin) => origin.trim()).filter(Boolean)
-  : ['http://localhost:4200'];
+// Trust reverse proxy (e.g., Render) for accurate secure cookies & rate-limit IPs
+app.set('trust proxy', 1);
+
+const allowedOrigins = getAllowedOrigins();
 
 app.use(
   cors({
@@ -22,13 +25,15 @@ app.use(
       if (!origin || allowedOrigins.includes(origin)) {
         return callback(null, true);
       }
-      return callback(new Error(`Origin ${origin} is not allowed by CORS`));
+      return callback(new ApiError(403, `Origin ${origin} is not allowed by CORS`));
     },
     credentials: true,
+    allowedHeaders: ['Content-Type', 'Authorization'],
     exposedHeaders: ['Content-Disposition'],
   })
 );
 
+app.use(cookieParser());
 app.use(express.json({ limit: '1mb' }));
 app.use(express.urlencoded({ extended: true, limit: '1mb' }));
 

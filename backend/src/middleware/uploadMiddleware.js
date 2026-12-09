@@ -19,7 +19,7 @@ const storage = multer.diskStorage({
 const fileFilter = (req, file, cb) => {
   const validation = validateFileType(file.originalname, file.mimetype);
   if (!validation.valid) {
-    return cb(new ApiError(400, validation.reason));
+    return cb(new ApiError(415, validation.reason));
   }
   req.fileValidation = validation;
   return cb(null, true);

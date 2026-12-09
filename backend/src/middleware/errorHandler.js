@@ -25,7 +25,7 @@ const errorHandler = async (err, req, res, next) => {
   let details = err.details || undefined;
 
   if (err instanceof multer.MulterError) {
-    statusCode = err.code === 'LIMIT_FILE_SIZE' ? 400 : 400;
+    statusCode = err.code === 'LIMIT_FILE_SIZE' ? 413 : 400;
     if (err.code === 'LIMIT_FILE_SIZE') {
       message = 'File size exceeds the maximum allowed limit of 10 MB';
     } else if (err.code === 'LIMIT_UNEXPECTED_FILE') {
@@ -46,6 +46,8 @@ const errorHandler = async (err, req, res, next) => {
     const duplicateFields = Object.keys(err.keyPattern || {});
     if (duplicateFields.includes('checksum')) {
       message = 'Duplicate document detected: an identical file already exists in the system';
+    } else if (duplicateFields.includes('email')) {
+      message = 'An account with this email already exists';
     } else if (duplicateFields.includes('name')) {
       message = 'A record with this name already exists';
     } else {

@@ -1,20 +1,18 @@
 # Development Task Board
 
-Status Legend: `To Do` | `In Progress` | `Completed`
+Status Legend: `Todo` | `In Progress` | `Done` | `Blocked`
 
 | # | Task | Phase | Status | Notes |
 |---|---|---|---|---|
-| 1 | Set up Angular application | Phase 1 | Completed | Angular 21 workspace, Tailwind CSS v4, `@lucide/angular`, environments, and feature folders verified |
-| 2 | Set up Node.js backend | Phase 1 | Completed | Express app, folder structure, dependencies, `/api/health`, and `.env.example` verified |
-| 3 | Design database/schema | Phase 2 | Completed | Mongoose `Document` & `Category` models, unique `checksum` index, query indexes, and default category seeding verified |
-| 4 | Configure Cloudinary | Phase 2 | Completed | Cloudinary SDK config, startup ping, and authenticated `raw` asset storage verified |
-| 5 | Implement document upload and cloud storage | Phase 2 | Completed | Multer temp handling, extension/MIME/10MB validation, SHA-256 duplicate detection, Cloudinary upload/rollback, and temp cleanup verified |
-| 6 | Create Category APIs | Phase 2 | Completed | `GET`, `POST`, `PUT`, `DELETE /api/categories` with live document counts & assignment protection verified |
-| 7 | Create Document APIs | Phase 2 | Completed | `POST`, `GET` (search/filter/sort/paginate), `GET /:id`, `GET /:id/download`, `GET /:id/preview`, `DELETE /:id` verified |
-| 8 | Create document upload UI | Phase 3 | Completed | Drag-and-drop, Reactive Form, validation, progress bar, and authenticated uploader display |
-| 9 | Create document listing and search/filter UI | Phase 3 | Completed | Search, category filter, sort, pagination, responsive layout, details modal with preview |
-| 10 | Implement download/delete functionality | Phase 3 | Completed | Blob download, inline PDF/image preview, role-aware delete, and confirmation dialog |
-| 11 | Create Dashboard | Phase 3 | Completed | 4 live stat cards, category distribution, recent documents, and quick actions |
-| 12 | Add validation, testing, and bug fixing | Phase 4 | In Progress | Backend Auth/RBAC/Cloudinary E2E and Angular unit/build verified; full browser UI integration test next |
-| 13 | Prepare deployment configuration | Phase 5 | To Do | Vercel SPA fallback (`vercel.json`), Render config, `deployment.md`, `README.md` |
-| 14 | Deploy frontend and backend | Phase 5 | To Do | Deploy to Render + Vercel and verify production environment |
+| 1 | Inspect workspace, specs, and scaffold Angular + Express apps | Phase 1 | Done | Angular 21 + Tailwind v4 + Express 5 initialized and verified |
+| 2 | Configure MongoDB Atlas, Mongoose models (`User`, `Category`, `Document`), and seed scripts | Phase 2 | Done | Includes `seed:admin` and `migrate:documents` scripts |
+| 3 | Implement JWT authentication (`HttpOnly` cookies), bcrypt hashing, rate limiting, and RBAC middleware | Phase 2 | Done | `/api/auth/register`, `/login`, `/logout`, `/me`, `authorizeRoles`, CSRF origin check |
+| 4 | Configure Cloudinary `raw` / `authenticated` upload, signed streaming download/preview, and safe delete | Phase 2 | Done | Verified with live Cloudinary account; includes DB-failure rollback & temp cleanup |
+| 5 | Implement Document APIs with SHA-256 duplicate detection, uploader `ObjectId` ref, search, filters, and pagination | Phase 2 | Done | Supports `search`, `category`, `fileType`, `uploadedBy`, `sortBy`, `order`, `page`, `limit` |
+| 6 | Implement Category CRUD APIs with Admin-only write protection and in-use deletion guard | Phase 2 | Done | `GET` authenticated; `POST`/`PUT`/`DELETE` Admin only |
+| 7 | Implement Dashboard aggregation API (`GET /api/dashboard/stats`) | Phase 2 | Done | Real MongoDB counts, monthly stats, storage sum, recent docs, category distribution |
+| 8 | Implement Admin User Management APIs with last-active-admin protection | Phase 2 | Done | `GET /api/users`, `GET /api/users/:id`, `PATCH /api/users/:id/status`, `PATCH /api/users/:id/role` |
+| 9 | Build Angular frontend pages, services, guards, and role-based UI | Phase 4 | Done | `AuthService` (`withCredentials: true`, no `localStorage`), interceptor, guards, role-based nav, `UsersPageComponent`, `DocumentsPageComponent` format filter, `NotFoundPageComponent` |
+| 10 | Run full-stack UI + API integration tests & production builds | Phase 5 | In Progress | `ng build`, 18 Vitest frontend tests, and live `Origin`+`HttpOnly` cookie E2E tests passed; interactive Chrome DevTools test blocked (remote debugging not enabled) |
+| 11 | Complete `README.md`, `ai-usage.md`, and `testing-results.md` | Phase 5 | In Progress | `api-documentation.md`, `planning.md`, `task-board.md`, and `testing-results.md` updated; `README.md`, `ai-usage.md`, and `deployment.md` pending deployment phase |
+| 12 | Configure and verify Render + Vercel + MongoDB Atlas deployment | Phase 6 | Todo | Configure `CLIENT_URL`, `NODE_ENV=production`, `JWT_SECRET`, and SPA fallback |

@@ -1,1064 +1,636 @@
-# MASTER PROMPT — DOCUMENT MANAGEMENT SYSTEM
-## Spreadme | AI-Driven Development Test
+# Document Management System — Project Specification
 
-Act as a senior full-stack software engineer, solution architect, UI/UX designer, DevOps engineer, and QA engineer.
-
-Your responsibility is to design, develop, test, and deploy a complete Document Management System according to the requirements below.
-
-This is a real technical assessment for a company. The final result must be a fully functional, professionally designed application with an integrated Angular frontend, Node.js backend, MongoDB database, and Cloudinary file storage.
-
-**IMPORTANT: Do not stop after planning, generating boilerplate, or creating UI mockups. You must implement the entire application, connect all components, test the functionality, fix errors, prepare documentation, and assist with deployment.**
-
-The project must work both locally and after cloud deployment.
+**Project:** Document Management System for Spreadme  
+**Architecture:** Angular frontend + Node.js/Express backend + MongoDB + Cloudinary  
+**Purpose:** Build a complete, functional, responsive document management application suitable for assessment and demonstration.
 
 ---
 
-# 1. PROJECT OBJECTIVE
+## 1. Instructions for the AI coding agent
 
-Build a modern Document Management System that allows users to:
+Before writing code:
 
-- Upload documents.
-- Organize documents into categories.
-- Search and filter documents.
-- View document details and metadata.
-- Download documents.
-- Delete documents.
-- Manage document categories.
-- View dashboard statistics.
+1. Inspect the complete existing repository and the original assignment brief, if it is present in the workspace.
+2. Read this file fully and treat it as the source of truth for implementation.
+3. Compare the assignment brief with this specification. If a requirement conflicts, follow the original assignment and clearly document the difference.
+4. Create or update `documentation/planning.md`, `documentation/task-board.md`, `documentation/api-documentation.md`, `documentation/ai-usage.md`, and `documentation/testing-results.md`.
+5. Work in small phases. Do not attempt to generate the entire application in one unverified step.
+6. Preserve working code. Do not rewrite modules unnecessarily.
+7. Do not use mock data as a substitute for backend functionality. Any seed data must be clearly identified.
+8. Do not claim a feature, test, or deployment is complete unless it has actually been implemented and verified.
+9. Prioritize correctness, security, and a working end-to-end application over decorative animations.
+10. After each phase, summarize changed files, commands run, test results, known issues, and the next recommended phase.
 
-The application should be intuitive, responsive, professional, secure, and fully functional.
+## 2. Project objective
 
-# 2. TECHNOLOGY STACK
+Build a Document Management System (DMS) that allows authenticated users to upload, organize, find, view, and download documents. Administrators manage users and document categories. The application must persist document metadata in MongoDB and store file contents in Cloudinary rather than on the backend server's local filesystem.
 
-Use the following technologies.
+The application must be fully integrated: Angular UI → Express REST API → MongoDB / Cloudinary.
+
+## 3. Technology stack
 
 ### Frontend
-
-- Angular with TypeScript.
-- Angular standalone components.
+- Angular using standalone components.
+- TypeScript.
 - Angular Router.
-- Angular Reactive Forms.
-- Angular HttpClient.
+- Reactive Forms and built-in validation.
+- HttpClient and RxJS.
 - Tailwind CSS.
-- Lucide icons or an appropriate Angular icon library.
-- RxJS for asynchronous operations.
-
-Use a stable Angular version compatible with the installed Node.js environment.
+- Lucide icons or a consistent icon library.
+- Responsive desktop, tablet, and mobile layouts.
 
 ### Backend
-
 - Node.js.
 - Express.js.
 - MongoDB with Mongoose.
-- Multer for file uploads.
-- Cloudinary Node.js SDK for cloud file storage.
-- Crypto module for SHA-256 checksum generation.
-- dotenv for environment variables.
-- cors for cross-origin configuration.
-- Centralized error handling.
+- Multer for multipart file handling.
+- Cloudinary Node SDK for persistent file storage.
+- `bcrypt` or `bcryptjs` for password hashing.
+- JWT authentication.
+- `crypto` for SHA-256 checksums.
+- `dotenv`, `cors`, and centralized error handling.
 
-### Database
+### Database and file storage
+- MongoDB Atlas free M0 cluster for application data.
+- Cloudinary free plan for document assets.
+- Do not use Render's local filesystem as permanent storage; its free service filesystem is ephemeral.
 
-MongoDB Atlas free M0 cluster.
+## 4. User roles and authentication
 
-### File Storage
+A proper `User` model and authentication flow are part of this specification.
 
-Cloudinary free plan.
+### 4.1 User model
 
-Use Cloudinary to store all uploaded documents, including PDFs, Word documents, Excel files, and images.
+Create a Mongoose `User` model with:
 
-**Do not use the local backend filesystem for permanent document storage.**
+- `name`: required, trimmed string.
+- `email`: required, unique, lowercase, trimmed string.
+- `password`: required hashed password; never return it in API responses. Configure it with `select: false` where appropriate.
+- `role`: enum `admin` or `user`, default `user`.
+- `isActive`: boolean, default `true`.
+- Mongoose timestamps (`createdAt`, `updatedAt`).
 
-The backend should temporarily process uploaded files and transfer them to Cloudinary. Temporary files must be cleaned up after processing.
+Add appropriate indexes, including a unique index on normalized email. Handle duplicate-email errors cleanly.
 
-The MongoDB database should store document metadata and Cloudinary asset references, not the actual binary files.
+Never store plaintext passwords. Hash passwords with bcrypt using a suitable work factor. Compare submitted passwords with bcrypt during login.
 
-### Deployment
+### 4.2 Authentication API
 
-Use the following free-tier deployment architecture:
+Implement these endpoints:
 
-- Angular frontend: Vercel.
-- Node.js backend: Render free web service.
-- Database: MongoDB Atlas free M0.
-- Document storage: Cloudinary free plan.
+| Method | Endpoint | Purpose | Access |
+|---|---|---|---|
+| POST | `/api/auth/register` | Register a regular user | Public |
+| POST | `/api/auth/login` | Log in | Public |
+| POST | `/api/auth/logout` | Log out / clear auth cookie | Authenticated |
+| GET | `/api/auth/me` | Get current authenticated user | Authenticated |
 
-Do not introduce paid infrastructure or services unnecessarily.
+Registration must never allow a client to choose the `admin` role. Public registration always creates a `user`.
 
----
-
-# 3. APPLICATION ARCHITECTURE
-
-Create a clean and maintainable project structure.
-
-document-management-system/
-│
-├── frontend/
-│   └── Angular application
-│
-├── backend/
-│   ├── src/
-│   │   ├── config/
-│   │   │   ├── database.js
-│   │   │   └── cloudinary.js
-│   │   ├── controllers/
-│   │   ├── models/
-│   │   ├── routes/
-│   │   ├── middleware/
-│   │   ├── services/
-│   │   │   ├── documentService.js
-│   │   │   └── cloudinaryService.js
-│   │   ├── utils/
-│   │   └── app.js
-│   ├── server.js
-│   └── package.json
-│
-├── documentation/
-│   ├── planning.md
-│   ├── task-board.md
-│   ├── api-documentation.md
-│   ├── ai-usage.md
-│   ├── testing-results.md
-│   └── deployment.md
-│
-├── README.md
-└── .gitignore
-
-You may improve the structure if there is a strong technical reason.
-
-Keep controllers, services, models, routes, middleware, and configuration separated.
-
-Avoid unnecessarily complicated architecture.
-
----
-
-# 4. DATABASE DESIGN
-
-Create the following MongoDB collections.
-
-### A. Documents
-
-Fields:
-
-- name: String, required.
-- originalFileName: String, required.
-- fileType: String, required.
-- fileSize: Number, required.
-- category: ObjectId reference to Category.
-- description: String.
-- uploadedBy: String, required.
-- uploadedAt: Date.
-- checksum: String, required and uniquely indexed.
-- cloudinaryPublicId: String, required.
-- cloudinaryAssetId: String, required.
-- cloudinaryResourceType: String, required.
-- cloudinaryDeliveryType: String, required.
-- secureUrl: String, optional and used only for internal reference where appropriate.
-
-Never expose Cloudinary API secrets or sensitive storage information to the Angular frontend.
-
-### B. Categories
-
-Fields:
-
-- name: String, required and unique.
-- description: String.
-- createdAt: Date.
-- updatedAt: Date.
-
-### Default Categories
-
-Seed these categories during initial database setup:
-
-1. Contracts
-2. Invoices
-3. Reports
-4. HR
-5. Other
-
-Prevent deletion of categories that are currently assigned to documents.
-
-Implement appropriate MongoDB indexes for searching and duplicate detection.
-
-Ensure the checksum has a unique database index so duplicate detection remains reliable even if two upload requests arrive simultaneously.
-
----
-
-# 5. FUNCTIONAL REQUIREMENTS
-
-## A. Dashboard
-
-Create an attractive dashboard containing four statistic cards:
-
-1. Total Documents.
-2. Documents Uploaded This Month.
-3. Total Categories.
-4. Total Storage Used.
-
-Also include:
-
-- Recently uploaded documents.
-- Recent document activity.
-- Category-wise document distribution.
-- Quick Upload button.
-- View All Documents button.
-
-All dashboard statistics must come from actual backend APIs and MongoDB data.
-
-Do not use hardcoded statistics or fake charts.
-
-## B. Document Upload
-
-Create a polished upload interface.
-
-### Supported formats
-
-- PDF
-- DOC
-- DOCX
-- XLS
-- XLSX
-- PNG
-- JPG
-- JPEG
-
-Maximum file size: 10 MB.
-
-### Upload form fields
-
-- Document Name.
-- Category.
-- Description.
-- Uploaded By.
-- File Attachment.
-
-### Requirements
-
-- Support drag-and-drop file upload.
-- Provide a file selection button.
-- Show selected filename and file size.
-- Show upload progress where practical.
-- Validate all required fields.
-- Validate file extensions, MIME types, and file size on the backend.
-- Generate SHA-256 checksum.
-- Prevent duplicate file uploads.
-- Display clear success and error notifications.
-- Refresh document listings after successful uploads.
-
-Never trust frontend validation alone.
-
-Generate safe, unique storage identifiers. Never use user-provided filenames directly as storage paths.
-
-### Upload Flow
-
-Implement this exact workflow:
-
-1. User selects a document in Angular.
-2. Angular submits the document and metadata using FormData.
-3. Express receives the file through Multer.
-4. Backend validates the extension, MIME type, and file size.
-5. Backend calculates the SHA-256 checksum.
-6. Backend checks MongoDB for an existing checksum.
-7. If a duplicate exists, reject the upload with a meaningful error.
-8. If valid, upload the file to Cloudinary.
-9. Cloudinary returns its asset information.
-10. Backend saves document metadata and Cloudinary identifiers in MongoDB.
-11. Backend returns the successful response to Angular.
-12. Temporary files are cleaned up.
-
-If Cloudinary upload succeeds but MongoDB insertion fails, delete the uploaded Cloudinary asset to avoid orphaned files.
-
-Handle database duplicate-key errors gracefully.
-
-## C. Cloudinary Integration
-
-This is a critical part of the application.
-
-Use the official Cloudinary Node.js SDK.
-
-Configure Cloudinary using environment variables:
-
-- CLOUDINARY_CLOUD_NAME
-- CLOUDINARY_API_KEY
-- CLOUDINARY_API_SECRET
-
-### Upload requirements
-
-- Use Cloudinary resource_type: raw for general document storage.
-- Use appropriate raw asset upload methods.
-- Preserve the original filename as metadata where practical.
-- Use a unique public_id for each asset.
-- Store the Cloudinary public_id and asset_id in MongoDB.
-- Store the resource type and delivery type.
-- Do not expose API credentials in frontend code.
-- Do not rely on local filesystem persistence.
-
-Use private or authenticated asset delivery wherever supported by the Cloudinary account and SDK.
-
-Uploaded documents should not be publicly accessible merely because someone obtains a database record.
-
-### Download requirements
-
-Implement a backend download endpoint.
-
-The backend should:
-
-1. Retrieve the document metadata from MongoDB.
-2. Obtain the Cloudinary asset identifier.
-3. Generate an appropriate secure, time-limited download URL or proxy the file through the backend.
-4. Return the document with the correct filename and content type.
-5. Handle missing or inaccessible Cloudinary assets gracefully.
-
-Use the current Cloudinary SDK's supported methods for the selected resource and delivery types.
-
-Do not assume that an ordinary image URL works for raw documents.
-
-Test PDF, DOCX, XLSX, and image downloads independently.
-
-### Delete requirements
-
-When a document is deleted:
-
-1. Retrieve its Cloudinary identifiers from MongoDB.
-2. Delete the corresponding Cloudinary asset using the correct resource type and delivery type.
-3. Remove the MongoDB document record.
-4. Return a meaningful response.
-
-Handle Cloudinary deletion failures and database failures carefully.
-
-Do not silently report successful deletion if the file still exists in Cloudinary.
-
-Document the consistency and recovery strategy for partial failures.
-
-### Cloudinary limits
-
-The assignment has a maximum upload size of 10 MB.
-
-Respect the actual limits of the Cloudinary free plan, including its raw file size restrictions and monthly credits.
-
-Do not claim unlimited file storage or bandwidth.
-
----
-
-## D. Document Listing
-
-Create a professional document listing page.
-
-Display:
-
-- Document Name.
-- File Type.
-- Category.
-- Uploaded By.
-- Upload Date.
-- File Size.
-- Actions.
+Use JWT-based authentication. Prefer an HttpOnly, Secure cookie in production, with an appropriate `SameSite` policy and credentials-enabled CORS. If a bearer-token approach is selected instead, document the security trade-offs and do not store long-lived sensitive tokens in insecure browser storage. Never expose JWT secrets to Angular.
 
 Implement:
+- Authentication middleware that verifies the JWT.
+- Role authorization middleware, e.g. `authorizeRoles("admin")`.
+- Rejection of disabled (`isActive: false`) users.
+- Consistent 401 and 403 responses.
+- Safe logout behavior.
+- Token expiry and secret configuration through environment variables.
 
-1. Search documents by name, description, or uploader.
-2. Filter documents by category.
-3. Sort by newest and oldest upload date.
-4. Server-side pagination.
-5. Page size selection.
-6. Document details.
-7. Download.
-8. Delete.
+Do not include password hashes, JWTs, Cloudinary secrets, or private file credentials in API responses or logs.
 
-Provide:
+### 4.3 Admin bootstrap / seed
 
-- Loading states.
-- Empty states.
-- Error states.
-- Confirmation dialog before deletion.
-- Responsive table or card layout for mobile devices.
+Provide a secure seed script to create the initial Admin account.
 
-Search, filtering, sorting, and pagination must happen on the backend using MongoDB queries.
+- Read initial Admin name, email, and password from environment variables or a secure interactive setup process.
+- Do not hardcode real credentials in source code.
+- Hash the password before saving.
+- Make the script safe to run more than once; it must not create duplicate Admin users.
+- Document how to run it.
+- Do not expose a public endpoint that lets anyone create an Admin.
 
-Do not simply filter a hardcoded array in Angular.
+### 4.4 Role permissions
 
-## E. Document Details
+Use the following default permission model. If the original assignment specifies different permissions, preserve the assignment and document the change.
 
-Create a document details view or modal.
+| Capability | Admin | Regular user |
+|---|---:|---:|
+| Register / log in / log out | Yes | Yes |
+| Upload documents | Yes | Yes |
+| View and search documents | All documents | All documents |
+| Download documents | Yes | Yes |
+| Delete documents | Any document | Own documents only |
+| Create / edit / delete categories | Yes | No |
+| View dashboard | Full dashboard | General dashboard |
+| List / manage users | Yes | No |
+| Activate / deactivate users | Yes | No |
 
-Display:
+All permissions must be enforced on the backend. Hiding a button in Angular is not authorization.
 
+### 4.5 User management
+
+Admin-only user management endpoints:
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| GET | `/api/users` | List users with pagination/search |
+| GET | `/api/users/:id` | Get user details |
+| PATCH | `/api/users/:id/status` | Activate/deactivate a user |
+| PATCH | `/api/users/:id/role` | Change a user's role, if permitted |
+
+Protect against privilege escalation:
+- A regular user cannot change their own role.
+- Public registration cannot create Admins.
+- Prevent accidental removal/deactivation of the last active Admin.
+- Validate IDs and request bodies.
+- Do not return password fields.
+- Consider preventing an Admin from disabling their own account if that would leave no active Admin.
+
+Only implement role editing if it is needed; a simpler Admin user list with activate/deactivate is acceptable if time is limited.
+
+## 5. Document management
+
+### 5.1 Supported files and limits
+
+Support:
+- PDF
+- DOC, DOCX
+- XLS, XLSX
+- PNG, JPG, JPEG
+
+Maximum upload size: **10 MB per file**.
+
+Validate file extension and MIME type on the backend. Do not trust the browser-provided MIME type alone. Reject unsupported formats and oversized files with clear messages.
+
+### 5.2 Upload form
+
+Required or supported fields:
 - Document name.
-- Original filename.
 - Category.
 - Description.
-- Uploaded by.
-- Upload date.
-- File type.
-- File size.
+- File.
+- `uploadedBy`, derived from the authenticated user on the server — never trusted from the client request.
 
-Provide a download button.
+The frontend may show the authenticated user's name as the uploader, but the backend must set `uploadedBy` from the verified JWT identity.
 
-Where practical, provide inline previews for PDF and image files through an appropriately secured backend route.
+### 5.3 Document model
 
-For formats that cannot be previewed in the browser, provide a download option.
+Create a Mongoose `Document` model with fields such as:
 
-Do not expose private Cloudinary credentials or unrestricted private asset URLs.
+- `name`: required string.
+- `description`: optional string.
+- `category`: required ObjectId reference to `Category`.
+- `uploadedBy`: required ObjectId reference to `User`.
+- `originalFileName`: required string.
+- `fileExtension`: required string.
+- `mimeType`: required string.
+- `fileSize`: required number in bytes.
+- `checksum`: required SHA-256 hex digest.
+- `cloudinaryPublicId`: required string.
+- `cloudinaryAssetId`: optional string.
+- `cloudinaryResourceType`: required string, normally `raw` for document files.
+- `cloudinaryDeliveryType`: required string reflecting the selected access mode.
+- `createdAt` and `updatedAt`: Mongoose timestamps.
 
-## F. Category Management
+Do not accept `uploadedBy`, Cloudinary identifiers, checksum, or storage URLs as authoritative client-supplied values. Generate or obtain them on the server.
 
-Create a dedicated category management page.
+Add indexes that support common operations such as category filtering, uploader filtering, date sorting, and checksum lookup. Avoid unnecessary duplicate indexes.
 
-Features:
+### 5.4 Duplicate detection
 
-- Display all categories.
-- Add category.
-- Edit category.
-- Delete category.
-- Show document count for each category.
-- Prevent duplicate category names.
-- Prevent deletion of categories currently associated with documents.
+- Calculate a SHA-256 checksum from the actual uploaded file bytes on the backend.
+- Check for an existing document with the same checksum before storing a new asset.
+- Return a clear conflict response (HTTP 409) when a duplicate exists.
+- Do not rely on filename matching for duplicate detection.
+- Consider a unique checksum index if the product rule is that identical file contents may exist only once. If duplicates are allowed in different categories or for different owners, define the uniqueness rule explicitly before adding a unique index.
 
-Use proper confirmation dialogs and validation.
+### 5.5 Cloudinary integration
 
----
+Use Cloudinary for persistent document storage.
 
-# 6. BACKEND REST API
+Important:
+- Upload documents as raw assets using the correct Cloudinary resource type (`raw`) and appropriate SDK/API options.
+- Do not assume image upload settings work for PDFs, Office files, or other raw documents.
+- Keep `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, and `CLOUDINARY_API_SECRET` only on the backend.
+- Never expose the Cloudinary API secret in Angular or public environment files.
+- Use private/authenticated delivery where supported and appropriate. Do not make confidential documents publicly accessible by default.
+- Generate secure, time-limited download access on the backend, or proxy downloads through an authenticated backend endpoint.
+- Do not trust a `secure_url` supplied by the browser.
+- Store the Cloudinary identifiers and required metadata in MongoDB; avoid treating a public URL as the only record of a file.
+- Confirm that the chosen Cloudinary delivery mode supports the required file types and download behavior under the configured account.
 
-Implement the following REST APIs.
+Handle failure cases:
+1. If Cloudinary upload fails, do not create a document record.
+2. If Cloudinary upload succeeds but MongoDB save fails, attempt to delete the newly uploaded Cloudinary asset to avoid an orphan.
+3. If Cloudinary deletion fails, do not silently delete the MongoDB record and report complete success. Return a clear error or record a recoverable cleanup state.
+4. Clean up temporary files or buffers safely after processing.
+5. Log operational errors without logging secrets or sensitive file contents.
 
-### Document APIs
+Use Multer memory storage or a safely managed temporary-file approach. Enforce the 10 MB limit before uploading to Cloudinary.
 
-POST /api/documents
+## 6. Category management
 
-Upload a document.
+Create a Mongoose `Category` model with:
+- `name`: required, trimmed, unique (case-insensitive behavior should be handled deliberately).
+- `description`: optional.
+- Timestamps.
 
-GET /api/documents
+Requirements:
+- List categories.
+- Create category.
+- Update category.
+- Delete category only when no documents reference it.
+- Reject duplicate category names.
+- Validate all IDs and inputs.
+- Category management is Admin-only.
 
-Get documents with search, filtering, sorting, and pagination.
+## 7. Dashboard
 
-GET /api/documents/:id
-
-Get document details.
-
-GET /api/documents/:id/download
-
-Securely download document from Cloudinary.
-
-DELETE /api/documents/:id
-
-Delete document from Cloudinary and MongoDB.
-
-### Category APIs
-
-GET /api/categories
-
-Get all categories.
-
-POST /api/categories
-
-Create category.
-
-PUT /api/categories/:id
-
-Update category.
-
-DELETE /api/categories/:id
-
-Delete category with appropriate usage validation.
-
-### Dashboard API
-
-GET /api/dashboard/stats
-
-Return:
+Display dashboard statistics based on real MongoDB data:
 
 - Total documents.
 - Documents uploaded this month.
 - Total categories.
-- Total storage used.
+- Total storage used (sum of stored document sizes).
 - Recently uploaded documents.
-- Category-wise document counts.
+- Category distribution.
 
-### API IMPLEMENTATION REQUIREMENTS
+Admin dashboard can show system-wide information. A regular user's dashboard may show system-wide document statistics and recent documents, consistent with the default permission model. If the original brief expects per-user statistics, implement those instead and document the behavior.
 
-Use:
+Do not use hardcoded chart values or placeholder statistics.
 
-- Proper HTTP status codes.
-- Consistent JSON response structures.
-- Input validation.
-- Centralized error-handling middleware.
-- Async/await.
-- Appropriate MongoDB queries.
-- Proper handling of invalid ObjectIds.
-- Correct handling of missing documents and files.
-- Meaningful error messages.
+## 8. Document listing, search, filtering, and pagination
 
-Document listing endpoint should support:
+Document list should show:
+- Document name.
+- File type.
+- Category.
+- Uploader name.
+- Upload date.
+- File size.
+- Available actions.
 
-?search=invoice&category=ID&sortBy=uploadedAt&order=desc&page=1&limit=10
+Implement server-side:
+- Search by document name and, where useful, original filename or description.
+- Filter by category.
+- Filter by file type.
+- Filter by uploader where permitted.
+- Sort by supported fields and direction.
+- Pagination with page and limit.
+- Safe defaults and maximum page size.
 
-Return pagination metadata, including total records and total pages.
+Populate category and uploader information without exposing sensitive user fields.
 
----
+## 9. Required REST API
 
-# 7. FRONTEND UI/UX DESIGN
+Use a consistent JSON response structure and centralized error handling. The following is the minimum API surface; add endpoints where needed for authentication and user management.
 
-Create a premium, modern SaaS-style interface rather than a generic generated admin dashboard.
+### Documents
 
-### Design Direction
+| Method | Endpoint | Purpose | Access |
+|---|---|---|---|
+| POST | `/api/documents` | Upload document | Authenticated |
+| GET | `/api/documents` | List/search/filter/paginate documents | Authenticated |
+| GET | `/api/documents/:id` | Get document details | Authenticated |
+| GET | `/api/documents/:id/download` | Secure download | Authenticated |
+| DELETE | `/api/documents/:id` | Delete document | Admin or document owner |
 
-- Light theme.
-- White and soft off-white backgrounds.
-- Deep navy typography.
-- Professional blue accent color.
-- Subtle borders and shadows.
-- Consistent spacing.
-- Rounded cards and buttons.
-- Minimal visual clutter.
-- Modern typography.
-- Lucide icons.
+### Categories
 
-The application should feel like a professionally designed enterprise SaaS product.
+| Method | Endpoint | Purpose | Access |
+|---|---|---|---|
+| GET | `/api/categories` | List categories | Authenticated |
+| POST | `/api/categories` | Create category | Admin |
+| PUT | `/api/categories/:id` | Update category | Admin |
+| DELETE | `/api/categories/:id` | Delete category | Admin |
 
-Avoid:
+### Dashboard
 
-- Excessive gradients.
-- Unnecessary animations.
-- Too many colors.
-- Oversized headings.
-- Generic dashboard templates.
-- Excessive empty space.
-- Emoji icons.
-- Fake charts and fake data.
+| Method | Endpoint | Purpose | Access |
+|---|---|---|---|
+| GET | `/api/dashboard/stats` | Get dashboard statistics | Authenticated |
 
-### Main Layout
+### Users
 
-Create a persistent sidebar and top navigation.
+Use the user-management endpoints in Section 4.5.
 
-Sidebar:
+### API quality requirements
 
-- Brand / Application Logo.
+- Use appropriate HTTP status codes (200, 201, 400, 401, 403, 404, 409, 413, 415, 500).
+- Validate request bodies, query parameters, MongoDB ObjectIds, and uploaded files.
+- Do not leak stack traces or internal secrets in production responses.
+- Use centralized async error handling.
+- Add basic rate limiting to public authentication endpoints.
+- Configure CORS for the actual frontend origin; do not use unrestricted origins with credentials.
+- Keep API routes, controllers, services, models, middleware, and configuration organized.
+
+## 10. Angular frontend requirements
+
+Build a professional, clean, responsive SaaS-style interface. Focus on clarity and usability rather than unnecessary visual effects.
+
+### 10.1 Pages
+
+- Login.
+- Registration.
 - Dashboard.
-- All Documents.
-- Categories.
-- Upload Document.
+- Documents list.
+- Upload document.
+- Document details.
+- Categories management (Admin only).
+- User management (Admin only).
+- Not found / unauthorized states.
 
-Top navigation:
+### 10.2 Shared UI
 
-- Current page title.
-- Search shortcut if appropriate.
-- User/profile display with a simple static Admin identity.
-- Upload button.
-
-Main content:
-
-- Page-specific content.
-- Consistent content width.
-- Proper spacing and responsive behavior.
-
-### Dashboard UI
-
-Include:
-
-- Welcome heading.
-- Four statistic cards.
-- Recent documents table.
-- Category distribution chart.
-- Quick actions.
-
-### Documents UI
-
-Include:
-
-- File type icons.
-- Category labels.
-- Readable metadata.
-- Action menus.
-- Search input.
-- Filter dropdown.
-- Sorting.
-- Pagination.
-
-### Upload UI
-
-Include:
-
-- Drag-and-drop area.
-- Form fields.
-- File information.
-- Validation messages.
-- Upload progress.
-- Submit and cancel buttons.
-
-### Category UI
-
-Use clean category cards or a table.
-
-Provide clear Add, Edit, and Delete actions.
-
-### Responsive Design
-
-The application must work on:
-
-- Desktop.
-- Laptop.
-- Tablet.
-- Mobile.
-
-Ensure the sidebar adapts appropriately on smaller screens.
-
----
-
-# 8. FRONTEND-BACKEND INTEGRATION
-
-Create Angular services for:
-
-- DocumentService.
-- CategoryService.
-- DashboardService.
-
-Use Angular HttpClient to communicate with the Express backend.
-
-Configure the backend API base URL through Angular environment configuration.
-
-Implement:
-
-- Proper API request handling.
+- Responsive sidebar/navigation.
+- Header with current user's name and role.
+- Logout action.
 - Loading indicators.
-- Error notifications.
-- Form submission states.
-- Document list refresh after CRUD operations.
-- Correct file upload using FormData.
-- Correct file download using Blob responses.
-- Appropriate error handling for expired or unavailable download links.
+- Empty states.
+- Error and success notifications.
+- Confirmation dialog before destructive actions.
+- Reusable form controls and document/category components.
 
-Do not use mock APIs or localStorage as a substitute for database persistence.
+### 10.3 Angular architecture
 
-All major application features must communicate with the actual backend.
+- Use standalone components.
+- Use Angular Router.
+- Use Reactive Forms.
+- Use HttpClient services for all backend communication.
+- Use route guards for authenticated and Admin-only pages.
+- Use an HTTP interceptor for credentials or bearer-token handling as appropriate.
+- Keep API base URL configurable through Angular environment configuration.
+- Handle expired sessions and unauthorized responses gracefully.
+- Do not hardcode API responses or dashboard statistics.
+- Enforce UI role visibility for usability, while relying on backend middleware for actual security.
 
----
+## 11. Security and validation checklist
 
-# 9. SECURITY AND VALIDATION
+- Passwords hashed with bcrypt.
+- JWT secret stored only in backend environment variables.
+- HttpOnly cookie preferred for browser sessions; configure Secure, SameSite, CORS, and credentials correctly.
+- If cookie authentication is used, assess CSRF protection and implement an appropriate strategy.
+- Validate and normalize email addresses.
+- Prevent public Admin registration.
+- Enforce role permissions on every protected API endpoint.
+- Derive `uploadedBy` from authenticated identity.
+- Validate upload size, file extension, and MIME type.
+- Use SHA-256 calculated from file bytes.
+- Keep Cloudinary credentials private.
+- Use authenticated/time-limited document delivery.
+- Prevent path traversal and unsafe filename handling.
+- Validate MongoDB ObjectIds and sanitize search inputs.
+- Avoid returning password hashes and secrets.
+- Rate-limit login and registration.
+- Handle duplicate keys and storage failures safely.
 
-Implement basic but meaningful security measures.
+## 12. Environment variables
 
-- Validate file extension and MIME type on the server.
-- Enforce 10 MB maximum file size.
-- Sanitize user inputs.
-- Generate unique storage identifiers.
-- Prevent path traversal.
-- Avoid exposing filesystem paths.
-- Restrict uploads to specified file formats.
-- Handle malformed requests safely.
-- Configure CORS appropriately.
-- Keep MongoDB and Cloudinary credentials in environment variables.
-- Never commit .env files.
-- Never expose Cloudinary API secrets in Angular.
-- Do not return unnecessary internal Cloudinary metadata to clients.
-- Use secure document delivery.
-- Handle failed uploads and deletions without silently losing data.
+Create `.env.example` files with placeholders only. Never commit real `.env` files or secrets.
 
-Authentication is not explicitly required by the assignment.
+Backend example:
 
-Do not waste development time implementing a complex authentication system. Use a simple Admin identity for the Uploaded By field.
+```env
+NODE_ENV=development
+PORT=5000
+MONGODB_URI=mongodb+srv://<username>:<password>@<cluster>/<database>
+JWT_SECRET=replace_with_a_long_random_secret
+JWT_EXPIRES_IN=1d
+CLIENT_URL=http://localhost:4200
 
-Clearly document that this is a demonstration application and not a complete multi-user access-controlled document repository.
+CLOUDINARY_CLOUD_NAME=your_cloud_name
+CLOUDINARY_API_KEY=your_api_key
+CLOUDINARY_API_SECRET=your_api_secret
 
----
+ADMIN_NAME=System Administrator
+ADMIN_EMAIL=admin@example.com
+ADMIN_PASSWORD=replace_with_a_strong_password
+```
 
-# 10. DEVELOPMENT TASK BOARD
+Frontend:
+- Configure only the backend API base URL.
+- Never put MongoDB credentials, JWT secrets, Cloudinary API secrets, or Admin passwords in frontend environment files.
 
-Create documentation/task-board.md.
+Use the actual local Angular port if it differs from the example.
 
-Track these tasks:
+## 13. Suggested repository structure
 
-1. Set up Angular application.
-2. Set up Node.js backend.
-3. Design database/schema.
-4. Configure Cloudinary.
-5. Implement document upload and cloud storage.
-6. Create Category APIs.
-7. Create Document APIs.
-8. Create document upload UI.
-9. Create document listing and search/filter UI.
-10. Implement download/delete functionality.
-11. Create Dashboard.
-12. Add validation, testing, and bug fixing.
-13. Prepare deployment configuration.
-14. Deploy frontend and backend.
+Adapt to the existing repository if it already has a sensible structure.
 
-Each task must have one of these statuses:
+```text
+document-management-system/
+├── PROJECT_SPEC.md
+├── README.md
+├── frontend/
+│   ├── src/
+│   └── ...
+├── backend/
+│   ├── src/
+│   │   ├── config/
+│   │   ├── models/
+│   │   │   ├── User.js
+│   │   │   ├── Document.js
+│   │   │   └── Category.js
+│   │   ├── controllers/
+│   │   ├── services/
+│   │   ├── routes/
+│   │   ├── middleware/
+│   │   ├── validators/
+│   │   ├── utils/
+│   │   └── app.js
+│   ├── scripts/
+│   │   └── seedAdmin.js
+│   └── ...
+└── documentation/
+    ├── planning.md
+    ├── task-board.md
+    ├── api-documentation.md
+    ├── ai-usage.md
+    └── testing-results.md
+```
 
-- To Do
-- In Progress
-- Completed
+## 14. Testing requirements
 
-Update the task board as development progresses.
+Test real behavior, not only whether the server starts.
 
-Do not mark a task Completed until it has actually been implemented and verified.
+### Authentication and users
+- Register a regular user.
+- Reject invalid registration data.
+- Reject duplicate email.
+- Verify password is hashed in MongoDB.
+- Log in with valid credentials.
+- Reject invalid credentials.
+- Verify `/api/auth/me`.
+- Verify logout/session invalidation behavior.
+- Reject unauthenticated access to protected endpoints.
+- Reject regular-user access to Admin endpoints.
+- Verify disabled users cannot authenticate or continue using protected APIs.
+- Verify public registration cannot create an Admin.
 
----
+### Documents
+- Upload each supported file type where practical.
+- Reject unsupported types.
+- Reject files larger than 10 MB.
+- Verify checksum duplicate detection.
+- Verify uploader is taken from the authenticated session, not the request body.
+- Verify document list, search, filters, sorting, and pagination.
+- Verify populated category and uploader information.
+- Verify secure download requires authentication.
+- Verify Admin can delete any document.
+- Verify regular user can delete their own document but not another user's document.
+- Verify Cloudinary cleanup and MongoDB behavior on failures.
 
-# 11. PLANNING DOCUMENT
+### Categories
+- Create, update, and list categories as Admin.
+- Reject category operations by regular users.
+- Reject duplicate category names.
+- Prevent deletion of categories currently in use.
 
-Create documentation/planning.md.
+### Dashboard and users
+- Verify statistics against actual database records.
+- Verify user list and status management are Admin-only.
+- Verify the last active Admin cannot accidentally be removed/deactivated.
 
+### Frontend and production build
+- Verify login, registration, logout, route guards, and session handling.
+- Verify all CRUD flows against the real backend.
+- Verify responsive layouts and loading/error/empty states.
+- Run Angular production build and backend checks.
+- Record actual commands and outcomes in `documentation/testing-results.md`.
+
+Do not mark tests as passed unless they were run and passed. If a test could not be run, mark it as not run and explain why.
+
+## 15. Documentation requirements
+
+### README.md
 Include:
-
-- Requirement understanding.
-- Application architecture.
-- Database schema design.
-- API list.
-- Frontend pages and components.
-- Data flow.
-- Cloudinary integration strategy.
-- Development approach.
-- Assumptions.
-- Technical decisions and reasoning.
-
-Keep the document concise and professional.
-
----
-
-# 12. AI-ASSISTED DEVELOPMENT DOCUMENTATION
-
-Create documentation/ai-usage.md.
-
-Document:
-
-- AI tools used.
-- Important prompts and approaches.
-- Features where AI provided assistance.
-- Issues or incorrect code generated by AI.
-- How generated code was reviewed.
-- How issues were corrected.
-- How the application was tested.
-
-Maintain factual records during development.
-
-Do not invent issues, prompts, or test results.
-
----
-
-# 13. TESTING
-
-Test the complete application.
-
-### Backend tests
-
-Verify:
-
-- MongoDB connection.
-- Cloudinary connection/configuration.
-- Category creation.
-- Category update.
-- Category deletion.
-- Document upload.
-- Invalid file rejection.
-- Oversized file rejection.
-- Duplicate file rejection.
-- Cloudinary upload success.
-- Cloudinary upload failure.
-- MongoDB insertion failure after Cloudinary upload.
-- Document search.
-- Category filtering.
-- Sorting.
-- Pagination.
-- Document details.
-- Secure file download.
-- Document deletion.
-- Cloudinary asset cleanup.
-- Dashboard statistics.
-
-### Frontend tests
-
-Verify:
-
-- Navigation.
-- Dashboard data loading.
-- Upload form validation.
-- Successful file upload.
-- Search.
-- Filters.
-- Sorting.
-- Pagination.
-- Category CRUD.
-- Document details.
-- Download.
-- Delete confirmation.
-- Error handling.
-- Responsive layout.
-
-Test the complete upload-download-delete lifecycle using actual Cloudinary storage.
-
-Fix all critical bugs before completion.
-
-Create documentation/testing-results.md containing actual test results.
-
-Do not claim a test passed if it was not executed.
-
----
-
-# 14. README AND FINAL DOCUMENTATION
-
-Create a professional README.md containing:
-
-- Project overview.
+- Project overview and feature list.
 - Technology stack.
-- Key features.
-- Project architecture.
 - Prerequisites.
-- Installation instructions.
-- Environment variable configuration.
-- MongoDB setup.
+- Local setup instructions for frontend and backend.
+- Environment variable setup.
+- MongoDB Atlas setup.
 - Cloudinary setup.
-- Backend startup instructions.
-- Frontend startup instructions.
-- API overview.
-- Cloud storage explanation.
+- Admin seed instructions.
+- How to run the application.
 - Testing instructions.
-- Deployment instructions.
+- Deployment links only after deployment is verified.
 
-Include example environment files without actual secrets.
+### planning.md
+Include architecture, major modules, data flow, milestones, and implementation decisions.
 
-### Backend environment variables
+### task-board.md
+Track tasks as `Todo`, `In Progress`, `Done`, or `Blocked`. Update it as work progresses.
 
-Create an example `.env.example` containing:
+### api-documentation.md
+Document endpoints, authentication requirements, roles, request formats, response formats, query parameters, and error cases.
 
-PORT=
-MONGODB_URI=
-CLOUDINARY_CLOUD_NAME=
-CLOUDINARY_API_KEY=
-CLOUDINARY_API_SECRET=
-CLIENT_URL=
-NODE_ENV=
+### ai-usage.md
+Document how AI tools were used, what was generated or assisted, and what was reviewed or changed manually. Be truthful and specific.
 
-### Frontend environment configuration
+### testing-results.md
+Record tests actually executed, commands, outcomes, and unresolved issues.
 
-Configure:
+## 16. Free deployment plan
 
-API_BASE_URL=
+Target architecture:
 
-Use separate development and production API URLs.
+- Angular frontend: Vercel Hobby.
+- Node/Express backend: Render free web service.
+- MongoDB: MongoDB Atlas M0 free cluster.
+- File storage: Cloudinary free plan.
 
-Never put private credentials in Angular environment files.
+Deployment considerations:
+- Render free services may sleep after inactivity and have ephemeral local filesystems. All persistent documents must be stored in Cloudinary.
+- Configure Render environment variables securely.
+- Configure `CLIENT_URL` and CORS to allow the deployed frontend origin.
+- Configure Angular's production API base URL to the deployed backend.
+- Add SPA fallback/rewrites on Vercel if needed for Angular routes.
+- Configure MongoDB Atlas network access appropriately. Avoid opening broad access unless necessary and understood.
+- Verify Cloudinary raw document upload, access, and deletion using the deployed backend.
+- Confirm current Cloudinary plan limits and delivery restrictions before relying on it for the assessment.
+- Do not commit secrets or include them in screenshots.
+- Do not claim deployment is successful until the deployed frontend and backend have been tested end to end.
 
----
+## 17. Implementation phases and acceptance criteria
 
-# 15. FREE-TIER DEPLOYMENT
+### Phase 1 — Inspect and scaffold
+- Inspect assignment and repository.
+- Create project structure and install dependencies.
+- Configure Angular and Express.
+- Add environment examples and documentation skeleton.
+- Verify frontend and backend start.
 
-Deployment is an important deliverable.
+**Acceptance:** Both applications run locally; project plan and task board exist.
 
-Use the following architecture:
-
-### Frontend — Vercel
-
-Deploy the Angular production build to Vercel.
-
-Requirements:
-
-- Connect the GitHub repository.
-- Configure the correct frontend root directory.
-- Configure the production build command.
-- Configure the output directory.
-- Add SPA fallback routing so Angular routes work after page refresh.
-- Configure the production backend API URL.
-- Verify that all pages load correctly.
-
-### Backend — Render
-
-Deploy the Express backend as a Render web service.
-
-Requirements:
-
-- Connect the GitHub repository.
-- Configure the backend root directory.
-- Configure the start command.
-- Configure all environment variables.
-- Connect MongoDB Atlas.
-- Connect Cloudinary.
-- Configure CORS to allow the deployed Vercel frontend.
-- Implement a health-check endpoint.
-- Handle service startup and database connection failures correctly.
-
-IMPORTANT:
-
-Render free web services have an ephemeral filesystem and can spin down after inactivity.
-
-Therefore:
-
-- Never rely on local filesystem storage for permanent uploaded documents.
-- Use Cloudinary for all permanent document storage.
-- Temporary upload files must be cleaned up.
-- The application must remain functional after backend restarts and redeployments.
-
-Document free-tier sleep behavior and possible initial request delays.
-
-### Database — MongoDB Atlas
-
-Requirements:
-
-- Create a free M0 cluster.
-- Configure a database user.
-- Configure network access appropriately.
-- Set the MongoDB connection string in Render environment variables.
-- Verify successful connection from the deployed backend.
-
-Never expose the database connection string in frontend code or GitHub.
-
-### File Storage — Cloudinary
-
-Requirements:
-
-- Create a Cloudinary account.
-- Configure cloud name, API key, and API secret.
-- Store credentials in Render environment variables.
-- Verify uploads using the deployed backend.
-- Verify downloads and deletion.
-- Monitor the free-plan usage limits.
-
-Respect Cloudinary's actual free-tier limits. Do not claim unlimited storage, bandwidth, or file uploads.
-
-### Deployment documentation
-
-Create documentation/deployment.md containing:
-
-- Account setup instructions.
-- Deployment sequence.
-- Environment variables.
-- Build commands.
-- Start commands.
-- CORS configuration.
-- Production API URL configuration.
-- Common deployment errors and fixes.
-- Post-deployment testing checklist.
-- Free-tier limitations.
-
-Do not claim the application is deployed until the deployment has actually been completed and verified.
-
-If external account credentials or manual dashboard configuration are required, prepare everything possible and provide me with precise instructions for the remaining steps.
-
----
-
-# 16. EXECUTION STRATEGY
-
-Work autonomously and implement the complete application.
-
-Follow this sequence.
-
-### PHASE 1: ANALYSIS AND PLANNING
-
-- Inspect the existing workspace.
-- Understand all requirements.
-- Create project structure.
-- Prepare planning document.
-- Create task board.
-- Identify external credentials required.
-
-### PHASE 2: BACKEND DEVELOPMENT
-
-- Set up Express.
+### Phase 2 — Backend foundation, authentication, and data models
 - Connect MongoDB.
-- Configure Cloudinary.
-- Create database models.
-- Create category APIs.
-- Create document APIs.
-- Implement Cloudinary upload.
-- Implement secure download.
-- Implement Cloudinary deletion.
-- Implement validation and duplicate detection.
-- Implement dashboard APIs.
-- Test backend APIs.
+- Implement User, Category, and Document models.
+- Implement Admin seed script.
+- Implement registration, login, logout, current-user endpoint.
+- Implement authentication and role middleware.
+- Verify authorization tests.
 
-### PHASE 3: FRONTEND DEVELOPMENT
+**Acceptance:** Authentication works; regular users cannot access Admin routes; database models and seed process work.
 
-- Set up Angular.
-- Configure routing.
-- Create application layout.
-- Build dashboard.
-- Build document listing.
-- Build upload functionality.
-- Build category management.
-- Build document details.
-- Integrate all APIs.
+### Phase 3 — Document and category APIs
+- Implement Cloudinary upload and cleanup.
+- Implement SHA-256 duplicate detection.
+- Implement document list, detail, download, delete.
+- Implement categories and dashboard APIs.
+- Implement user-management APIs.
+- Test endpoints with an API client.
 
-### PHASE 4: INTEGRATION AND TESTING
+**Acceptance:** Backend flows work with real MongoDB and Cloudinary; access rules are enforced.
 
-- Run frontend and backend.
-- Verify MongoDB operations.
-- Verify Cloudinary operations.
-- Test complete upload/download/delete flow.
-- Test validation and edge cases.
-- Fix runtime and compilation errors.
-- Verify responsive behavior.
+### Phase 4 — Angular frontend
+- Implement authentication pages and session handling.
+- Implement dashboard, documents, upload, details, categories, and user management.
+- Add guards, interceptors, validation, loading, empty, and error states.
+- Integrate all screens with actual APIs.
 
-### PHASE 5: FINALIZATION AND DEPLOYMENT
+**Acceptance:** A user can complete the core workflows from the UI without mock data.
 
-- Complete README.
-- Complete API documentation.
-- Complete AI usage notes.
-- Complete testing results.
-- Update task board.
-- Prepare deployment configuration.
-- Deploy frontend and backend where credentials and account access permit.
-- Verify production functionality.
+### Phase 5 — Integration, testing, and hardening
+- Test complete flows using Admin and regular-user accounts.
+- Fix authorization, upload, download, deletion, and UI issues.
+- Run production builds.
+- Update documentation with real test outcomes.
 
----
+**Acceptance:** Core acceptance tests pass; known limitations are documented.
 
-# 17. IMPORTANT DEVELOPMENT RULES
+### Phase 6 — Deployment
+- Deploy backend, frontend, and configure database/storage.
+- Test login, upload, list, search, download, and delete on deployed URLs.
+- Document deployment and environment configuration.
 
-1. Do not stop after producing a plan. Execute the implementation.
-2. Do not generate a frontend that uses fake data.
-3. Do not leave buttons or forms non-functional.
-4. Do not use hardcoded dashboard statistics.
-5. Do not ignore backend validation.
-6. Do not use local storage as permanent document storage.
-7. Do not expose Cloudinary API secrets to the frontend.
-8. Do not expose unrestricted private document URLs.
-9. Do not create unnecessary features outside the assignment.
-10. Do not overengineer authentication.
-11. Keep code modular, readable, and maintainable.
-12. Avoid unnecessary dependencies.
-13. Run build commands and resolve errors.
-14. Verify API and frontend integration.
-15. Maintain the task board throughout development.
-16. Never claim functionality is complete without testing it.
-17. Diagnose and fix dependency or configuration issues instead of silently skipping functionality.
-18. Do not overwrite existing project files without inspecting them first.
-19. Maintain compatibility with local development and cloud deployment.
-20. Document important technical decisions so that I can explain them during the company evaluation.
+**Acceptance:** Deployed application works end to end, or any blocked deployment step is explicitly documented.
 
-If an operation requires external credentials, prepare the necessary code and configuration and tell me exactly which values I need to provide.
+## 18. Deadline-aware prioritization
 
-If a technical assumption is required, choose the simplest reliable approach and document it.
+If time is limited, implement in this order:
 
-Do not wait for approval after every phase. Continue autonomously wherever possible.
+**Must work**
+1. User model, Admin seed, login, JWT middleware, role checks.
+2. MongoDB connection and Category/Document models.
+3. Cloudinary upload with 10 MB validation and SHA-256 duplicate detection.
+4. Document list/search/filter, secure download, and permission-aware delete.
+5. Angular login and core document workflows.
+
+**Next priority**
+6. Category management.
+7. Dashboard statistics.
+8. Admin user management.
+9. Deployment and end-to-end verification.
+
+**Polish after core functionality**
+10. Animations, advanced charts, and nonessential visual refinements.
+
+Do not remove backend authorization or file-storage correctness to save time. If a feature must be deferred, document it clearly.
 
 ---
 
-# FINAL EXPECTATION
+## Final instruction to the coding agent
 
-At the end, I expect:
-
-- Complete Angular application.
-- Working Node.js and Express REST API.
-- Connected MongoDB Atlas database.
-- Cloudinary file storage integration.
-- Functional document upload.
-- Functional document download.
-- Functional document deletion.
-- Functional duplicate detection.
-- Search, filtering, sorting, and pagination.
-- Functional category management.
-- Dashboard with real statistics.
-- Proper validation and error handling.
-- Responsive professional UI.
-- Complete project documentation.
-- AI usage notes.
-- Testing results.
-- Updated task board.
-- Deployment-ready configuration.
-- Deployed frontend and backend, where external account setup permits.
-
-Most importantly, I must be able to run the project locally and demonstrate its major functionalities without errors.
-
-The deployed version must also support real document uploads, downloads, and deletions through Cloudinary.
-
-Start by inspecting the workspace and creating the implementation plan. Then proceed with development phase by phase.
-
-**Your ultimate objective is to deliver a working, testable, professionally designed Document Management System that satisfies the Spreadme AI-Driven Development Test, not merely a project that looks complete in the code editor.**
+Start by inspecting the repository and assignment brief. Then implement **only Phase 1** and report the result. Wait for the next phase instruction before proceeding. Keep this specification updated if an implementation decision changes, and never silently omit a requirement.

@@ -56,7 +56,13 @@ export const routes: Routes = [
           import('./features/users/users-page.component').then((m) => m.UsersPageComponent),
       },
       { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
+      {
+        path: '**',
+        loadComponent: () =>
+          import('./features/not-found/not-found-page.component').then(
+            (m) => m.NotFoundPageComponent
+          ),
+      },
     ],
   },
-  { path: '**', redirectTo: 'dashboard' },
 ];

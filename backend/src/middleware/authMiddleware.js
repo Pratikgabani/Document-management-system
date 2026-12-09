@@ -1,22 +1,65 @@
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 const ApiError = require('../utils/ApiError');
-const { getJwtSecret } = require('../config/auth');
+const { AUTH_COOKIE_NAME, getAllowedOrigins, getJwtSecret } = require('../config/auth');
 const { isTokenRevoked } = require('../utils/tokenBlacklist');
 
+const SAFE_HTTP_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
+
 /**
- * Verifies the Bearer JWT, checks revocation and user active status, and attaches req.user.
+ * Mitigates CSRF on state-changing cookie-authenticated requests by verifying Origin/Referer
+ * against the configured CLIENT_URL allowlist when browser origin headers are present.
+ */
+const verifyCookieOrigin = (req) => {
+  if (SAFE_HTTP_METHODS.has(req.method)) return;
+
+  const allowedOrigins = getAllowedOrigins();
+  const origin = req.headers.origin;
+  if (origin) {
+    if (!allowedOrigins.includes(origin)) {
+      throw new ApiError(403, 'Cross-origin state-changing request rejected');
+    }
+    return;
+  }
+
+  const referer = req.headers.referer;
+  if (referer) {
+    const matchesAllowed = allowedOrigins.some((allowed) => referer.startsWith(allowed));
+    if (!matchesAllowed) {
+      throw new ApiError(403, 'Cross-site referer rejected for authenticated request');
+    }
+  }
+};
+
+/**
+ * Extracts JWT from the HttpOnly cookie (preferred) or Authorization Bearer header.
+ */
+const extractTokenFromRequest = (req) => {
+  const cookieToken = req.cookies && req.cookies[AUTH_COOKIE_NAME];
+  if (cookieToken && typeof cookieToken === 'string') {
+    return { token: cookieToken.trim(), source: 'cookie' };
+  }
+
+  const authHeader = req.headers.authorization || '';
+  if (authHeader.startsWith('Bearer ')) {
+    return { token: authHeader.slice(7).trim(), source: 'bearer' };
+  }
+
+  return { token: '', source: null };
+};
+
+/**
+ * Verifies the JWT, checks revocation and user active status, and attaches req.user.
  */
 const authenticate = async (req, res, next) => {
   try {
-    const authHeader = req.headers.authorization || '';
-    if (!authHeader.startsWith('Bearer ')) {
-      throw new ApiError(401, 'Authentication required. Please provide a valid Bearer token.');
+    const { token, source } = extractTokenFromRequest(req);
+    if (!token) {
+      throw new ApiError(401, 'Authentication required. Please sign in.');
     }
 
-    const token = authHeader.slice(7).trim();
-    if (!token) {
-      throw new ApiError(401, 'Authentication token is missing.');
+    if (source === 'cookie') {
+      verifyCookieOrigin(req);
     }
 
     if (isTokenRevoked(token)) {
@@ -54,7 +97,7 @@ const authenticate = async (req, res, next) => {
 /**
  * Restricts route access to users whose role is included in allowedRoles.
  */
-const authorize = (...allowedRoles) => (req, res, next) => {
+const authorizeRoles = (...allowedRoles) => (req, res, next) => {
   if (!req.user) {
     return next(new ApiError(401, 'Authentication required.'));
   }
@@ -68,5 +111,6 @@ const authorize = (...allowedRoles) => (req, res, next) => {
 
 module.exports = {
   authenticate,
-  authorize,
+  authorize: authorizeRoles,
+  authorizeRoles,
 };

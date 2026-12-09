@@ -32,7 +32,10 @@ export const formatDateTime = (dateInput: string | Date): string => {
 
 export const extractApiErrorMessage = (err: unknown, fallback = 'Something went wrong'): string => {
   if (typeof err === 'object' && err !== null) {
-    const anyErr = err as { error?: { message?: string }; message?: string };
+    const anyErr = err as { status?: number; error?: { message?: string }; message?: string };
+    if (anyErr.status === 0) {
+      return 'Unable to reach the server. Please check your connection and try again.';
+    }
     if (anyErr.error?.message) return anyErr.error.message;
     if (anyErr.message && !anyErr.message.startsWith('Http failure')) return anyErr.message;
   }

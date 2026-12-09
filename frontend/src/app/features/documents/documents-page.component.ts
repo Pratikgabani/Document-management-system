@@ -50,7 +50,7 @@ import { extractApiErrorMessage, formatBytes, formatDate } from '../../shared/ut
       <div class="rounded-2xl border border-slate-200 bg-white p-4">
         <div class="grid grid-cols-1 gap-3 md:grid-cols-12">
           <!-- Search -->
-          <div class="relative md:col-span-5">
+          <div class="relative md:col-span-4">
             <svg
               lucideSearch
               [size]="16"
@@ -79,6 +79,20 @@ import { extractApiErrorMessage, formatBytes, formatDate } from '../../shared/ut
             </select>
           </div>
 
+          <!-- File Type Filter -->
+          <div class="md:col-span-2">
+            <select
+              [ngModel]="selectedFileType()"
+              (ngModelChange)="onFileTypeChange($event)"
+              class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900 focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+            >
+              <option value="">All Formats</option>
+              @for (ft of fileTypes; track ft) {
+                <option [value]="ft">{{ ft }}</option>
+              }
+            </select>
+          </div>
+
           <!-- Sort -->
           <div class="md:col-span-2">
             <select
@@ -95,15 +109,15 @@ import { extractApiErrorMessage, formatBytes, formatDate } from '../../shared/ut
           </div>
 
           <!-- Page Size -->
-          <div class="md:col-span-2">
+          <div class="md:col-span-1">
             <select
               [ngModel]="pageSize()"
               (ngModelChange)="onPageSizeChange($event)"
-              class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900 focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+              class="w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 text-sm text-slate-900 focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20"
             >
-              <option [ngValue]="10">10 per page</option>
-              <option [ngValue]="25">25 per page</option>
-              <option [ngValue]="50">50 per page</option>
+              <option [ngValue]="10">10</option>
+              <option [ngValue]="25">25</option>
+              <option [ngValue]="50">50</option>
             </select>
           </div>
         </div>
@@ -378,9 +392,12 @@ export class DocumentsPageComponent implements OnInit, OnDestroy {
 
   readonly searchTerm = signal('');
   readonly selectedCategory = signal('');
+  readonly selectedFileType = signal('');
   readonly sortKey = signal('uploadedAt:desc');
   readonly currentPage = signal(1);
   readonly pageSize = signal(10);
+
+  readonly fileTypes = ['PDF', 'DOC', 'DOCX', 'XLS', 'XLSX', 'PNG', 'JPG', 'JPEG'];
 
   readonly selectedDocument = signal<DocumentItem | null>(null);
   readonly docToDelete = signal<DocumentItem | null>(null);
@@ -414,7 +431,7 @@ export class DocumentsPageComponent implements OnInit, OnDestroy {
   }
 
   hasActiveFilters(): boolean {
-    return !!this.searchTerm().trim() || !!this.selectedCategory();
+    return !!this.searchTerm().trim() || !!this.selectedCategory() || !!this.selectedFileType();
   }
 
   canDelete(doc: DocumentItem): boolean {
@@ -429,6 +446,12 @@ export class DocumentsPageComponent implements OnInit, OnDestroy {
 
   onCategoryChange(value: string): void {
     this.selectedCategory.set(value);
+    this.currentPage.set(1);
+    this.loadDocuments();
+  }
+
+  onFileTypeChange(value: string): void {
+    this.selectedFileType.set(value);
     this.currentPage.set(1);
     this.loadDocuments();
   }
@@ -453,6 +476,7 @@ export class DocumentsPageComponent implements OnInit, OnDestroy {
   resetFilters(): void {
     this.searchTerm.set('');
     this.selectedCategory.set('');
+    this.selectedFileType.set('');
     this.currentPage.set(1);
     this.loadDocuments();
   }
@@ -477,6 +501,7 @@ export class DocumentsPageComponent implements OnInit, OnDestroy {
       .getDocuments({
         search: this.searchTerm(),
         category: this.selectedCategory(),
+        fileType: this.selectedFileType(),
         sortBy,
         order,
         page: this.currentPage(),

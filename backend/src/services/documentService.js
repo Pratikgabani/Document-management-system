@@ -45,6 +45,8 @@ const toDocumentDTO = (doc) => {
         }
       : null,
     uploadedAt: obj.uploadedAt,
+    createdAt: obj.createdAt,
+    updatedAt: obj.updatedAt,
     checksum: obj.checksum,
     previewable: isPreviewableFile(obj.originalFileName),
   };
@@ -154,6 +156,8 @@ const listDocuments = async (queryParams) => {
   const {
     search = '',
     category = '',
+    fileType = '',
+    uploadedBy = '',
     sortBy = 'uploadedAt',
     order = 'desc',
     page = '1',
@@ -184,6 +188,19 @@ const listDocuments = async (queryParams) => {
       throw new ApiError(400, 'Invalid category filter ID');
     }
     filter.category = new mongoose.Types.ObjectId(trimmedCategory);
+  }
+
+  const trimmedFileType = sanitizeText(fileType).toUpperCase();
+  if (trimmedFileType) {
+    filter.fileType = trimmedFileType;
+  }
+
+  const trimmedUploader = sanitizeText(uploadedBy);
+  if (trimmedUploader) {
+    if (!mongoose.Types.ObjectId.isValid(trimmedUploader)) {
+      throw new ApiError(400, 'Invalid uploader filter ID');
+    }
+    filter.uploadedBy = new mongoose.Types.ObjectId(trimmedUploader);
   }
 
   const allowedSortFields = new Set(['uploadedAt', 'name', 'fileSize']);

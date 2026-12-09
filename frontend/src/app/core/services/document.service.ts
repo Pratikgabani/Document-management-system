@@ -21,6 +21,8 @@ export class DocumentService {
     let params = new HttpParams();
     if (query.search?.trim()) params = params.set('search', query.search.trim());
     if (query.category) params = params.set('category', query.category);
+    if (query.fileType) params = params.set('fileType', query.fileType);
+    if (query.uploadedBy) params = params.set('uploadedBy', query.uploadedBy);
     if (query.sortBy) params = params.set('sortBy', query.sortBy);
     if (query.order) params = params.set('order', query.order);
     if (query.page) params = params.set('page', String(query.page));

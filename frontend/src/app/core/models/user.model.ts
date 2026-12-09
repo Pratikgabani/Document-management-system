@@ -11,8 +11,7 @@ export interface User {
   documentCount?: number;
 }
 
-export interface AuthPayload {
-  token: string;
+export interface AuthUserPayload {
   user: User;
 }
 
@@ -27,7 +26,10 @@ export interface RegisterRequest {
   password: string;
 }
 
-export interface UpdateUserRequest {
-  role?: UserRole;
-  isActive?: boolean;
+export interface UserQueryParams {
+  search?: string;
+  role?: UserRole | '';
+  isActive?: 'true' | 'false' | '';
+  page?: number;
+  limit?: number;
 }

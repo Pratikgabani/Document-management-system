@@ -27,6 +27,8 @@ export interface DocumentItem {
 export interface DocumentQueryParams {
   search?: string;
   category?: string;
+  fileType?: string;
+  uploadedBy?: string;
   sortBy?: 'uploadedAt' | 'name' | 'fileSize';
   order?: 'asc' | 'desc';
   page?: number;

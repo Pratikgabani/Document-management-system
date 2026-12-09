@@ -8,16 +8,15 @@ export const authGuard: CanActivateFn = () => {
   const authService = inject(AuthService);
   const router = inject(Router);
 
-  const token = authService.getToken();
-  if (!token) {
-    return router.createUrlTree(['/login']);
-  }
-
   if (authService.currentUser()) {
     return true;
   }
 
-  return authService.fetchCurrentUser().pipe(
+  if (authService.sessionChecked()) {
+    return router.createUrlTree(['/login']);
+  }
+
+  return authService.getCurrentUser().pipe(
     map(() => true),
     catchError(() => {
       authService.clearSession();
@@ -30,21 +29,21 @@ export const guestGuard: CanActivateFn = () => {
   const authService = inject(AuthService);
   const router = inject(Router);
 
-  if (authService.getToken() && authService.currentUser()) {
+  if (authService.currentUser()) {
     return router.createUrlTree(['/dashboard']);
   }
 
-  if (authService.getToken()) {
-    return authService.fetchCurrentUser().pipe(
-      map(() => router.createUrlTree(['/dashboard'])),
-      catchError(() => {
-        authService.clearSession();
-        return of(true);
-      })
-    );
+  if (authService.sessionChecked()) {
+    return true;
   }
 
-  return true;
+  return authService.getCurrentUser().pipe(
+    map(() => router.createUrlTree(['/dashboard'])),
+    catchError(() => {
+      authService.clearSession();
+      return of(true);
+    })
+  );
 };
 
 export const adminGuard: CanActivateFn = () => {

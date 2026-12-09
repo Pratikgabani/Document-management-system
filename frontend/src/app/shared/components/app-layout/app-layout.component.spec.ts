@@ -1,0 +1,77 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { environment } from '../../../../environments/environment';
+import { User } from '../../../core/models/user.model';
+import { AuthService } from '../../../core/services/auth.service';
+import { AppLayoutComponent } from './app-layout.component';
+
+describe('AppLayoutComponent (Role-Based Navigation)', () => {
+  let authService: AuthService;
+  let httpMock: HttpTestingController;
+
+  const regularUser: User = {
+    _id: 'u1',
+    name: 'Alice Regular',
+    email: 'alice@example.com',
+    role: 'user',
+    isActive: true,
+  };
+
+  const adminUser: User = {
+    _id: 'a1',
+    name: 'Admin Boss',
+    email: 'admin@example.com',
+    role: 'admin',
+    isActive: true,
+  };
+
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [AppLayoutComponent],
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+    }).compileComponents();
+
+    authService = TestBed.inject(AuthService);
+    httpMock = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() => {
+    httpMock.verify();
+  });
+
+  it('hides Categories and User Management from regular users and displays actual user identity', () => {
+    authService.login({ email: 'alice@example.com', password: 'Password123' }).subscribe();
+    httpMock
+      .expectOne(`${environment.apiBaseUrl}/auth/login`)
+      .flush({ success: true, data: { user: regularUser } });
+
+    const fixture = TestBed.createComponent(AppLayoutComponent);
+    fixture.detectChanges();
+    const text = (fixture.nativeElement as HTMLElement).textContent || '';
+
+    expect(text).toContain('Alice Regular');
+    expect(text).toContain('alice@example.com');
+    expect(text).toContain('Dashboard');
+    expect(text).toContain('All Documents');
+    expect(text).toContain('Upload Document');
+    expect(text).not.toContain('User Management');
+    expect(text).not.toContain('Categories');
+  });
+
+  it('shows Categories and User Management links to Admin users', () => {
+    authService.login({ email: 'admin@example.com', password: 'Password123' }).subscribe();
+    httpMock
+      .expectOne(`${environment.apiBaseUrl}/auth/login`)
+      .flush({ success: true, data: { user: adminUser } });
+
+    const fixture = TestBed.createComponent(AppLayoutComponent);
+    fixture.detectChanges();
+    const text = (fixture.nativeElement as HTMLElement).textContent || '';
+
+    expect(text).toContain('Admin Boss');
+    expect(text).toContain('Categories');
+    expect(text).toContain('User Management');
+  });
+});
