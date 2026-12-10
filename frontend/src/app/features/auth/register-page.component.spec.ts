@@ -98,5 +98,10 @@ describe('RegisterPageComponent', () => {
     fixture.detectChanges();
     expect(document.documentElement.classList.contains('dark')).toBe(false);
     expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe('light');
+
+    const homeLogoLink = root.querySelector('a[href="/"]') as HTMLAnchorElement | null;
+    const logoImg = homeLogoLink?.querySelector('img[src="/docvault-logo.svg"]');
+    expect(logoImg).not.toBeNull();
+    expect(logoImg?.className).toContain('object-contain');
   });
 });

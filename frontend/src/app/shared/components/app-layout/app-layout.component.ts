@@ -5,7 +5,6 @@ import {
   LucideActivity,
   LucideChevronRight,
   LucideFiles,
-  LucideFileText,
   LucideFolder,
   LucideFolderOpen,
   LucideLayoutDashboard,
@@ -32,7 +31,6 @@ import { ThemeToggleComponent } from '../theme-toggle/theme-toggle.component';
     RouterLinkActive,
     FormsModule,
     ThemeToggleComponent,
-    LucideFileText,
     LucideLayoutDashboard,
     LucideFiles,
     LucideFolderOpen,
@@ -66,11 +64,11 @@ import { ThemeToggleComponent } from '../theme-toggle/theme-toggle.component';
         <!-- Brand Header -->
         <div class="flex h-14 shrink-0 items-center justify-between border-b border-[var(--border-subtle)] px-4">
           <a routerLink="/dashboard" class="flex items-center gap-2.5 group focus-visible:outline-none">
-            <div
-              class="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-600 text-white shadow-xs transition-transform duration-150 group-hover:scale-[1.03]"
-            >
-              <svg lucideFileText [size]="16"></svg>
-            </div>
+            <img
+              src="/docvault-logo.svg"
+              alt="DocVault logo"
+              class="h-9 w-9 shrink-0 object-contain transition-transform duration-150 group-hover:scale-[1.03]"
+            />
             <div class="leading-tight">
               <span class="block text-[15px] font-semibold tracking-tight text-[var(--text-primary)]">
                 DocVault
@@ -239,6 +237,18 @@ import { ThemeToggleComponent } from '../theme-toggle/theme-toggle.component';
             >
               <svg lucideMenu [size]="19"></svg>
             </button>
+
+            <a
+              routerLink="/dashboard"
+              class="flex shrink-0 items-center lg:hidden"
+              aria-label="DocVault Dashboard"
+            >
+              <img
+                src="/docvault-logo.svg"
+                alt="DocVault logo"
+                class="h-8 w-8 object-contain"
+              />
+            </a>
 
             <nav aria-label="Breadcrumb" class="flex items-center gap-1.5 min-w-0 text-sm">
               <a

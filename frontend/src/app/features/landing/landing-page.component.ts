@@ -2,43 +2,12 @@ import { Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import {
   LucideArrowRight,
-  LucideCalendar,
-  LucideDownload,
   LucideEye,
-  LucideFileSpreadsheet,
-  LucideFileText,
-  LucideFiles,
   LucideFolder,
-  LucideFolderOpen,
-  LucideHardDrive,
   LucideSearch,
   LucideShieldCheck,
-  LucideUpload,
 } from '@lucide/angular';
 import { ThemeToggleComponent } from '../../shared/components/theme-toggle/theme-toggle.component';
-
-interface PreviewMetric {
-  label: string;
-  value: string;
-  hint: string;
-  icon: 'files' | 'calendar' | 'folder' | 'drive';
-  toneClass: string;
-}
-
-interface PreviewDocItem {
-  name: string;
-  category: string;
-  type: 'PDF' | 'DOCX' | 'XLSX' | 'PNG';
-  size: string;
-  uploader: string;
-  date: string;
-  badgeClass: string;
-}
-
-interface PreviewCategoryItem {
-  name: string;
-  count: string;
-}
 
 interface FeatureItem {
   title: string;
@@ -53,18 +22,10 @@ interface FeatureItem {
     RouterLink,
     ThemeToggleComponent,
     LucideArrowRight,
-    LucideFiles,
-    LucideCalendar,
     LucideFolder,
-    LucideFolderOpen,
-    LucideHardDrive,
-    LucideFileText,
-    LucideFileSpreadsheet,
     LucideSearch,
     LucideEye,
     LucideShieldCheck,
-    LucideUpload,
-    LucideDownload,
   ],
   template: `
     <div
@@ -83,32 +44,17 @@ interface FeatureItem {
             routerLink="/"
             class="group flex shrink-0 items-center gap-2 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 sm:gap-2.5"
           >
-            <div
-              class="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-600 text-white shadow-xs transition-transform duration-150 group-hover:scale-[1.03] sm:h-8 sm:w-8"
-            >
-              <svg lucideFileText [size]="15"></svg>
-            </div>
+            <img
+              src="/docvault-logo.svg"
+              alt="DocVault logo"
+              class="h-9 w-9 shrink-0 object-contain transition-transform duration-150 group-hover:scale-[1.03] sm:h-10 sm:w-10"
+            />
             <span
               class="whitespace-nowrap text-sm font-semibold tracking-tight text-[var(--text-primary)] sm:text-[15px]"
             >
               DocVault
             </span>
           </a>
-
-          <div class="hidden items-center gap-6 md:flex">
-            <a
-              href="#product-preview"
-              class="text-[13px] font-medium text-[var(--text-muted)] transition-colors hover:text-[var(--text-primary)]"
-            >
-              Product Preview
-            </a>
-            <a
-              href="#features"
-              class="text-[13px] font-medium text-[var(--text-muted)] transition-colors hover:text-[var(--text-primary)]"
-            >
-              Features
-            </a>
-          </div>
 
           <div class="flex shrink-0 items-center gap-1 sm:gap-2.5">
             <app-theme-toggle variant="compact" />
@@ -128,10 +74,10 @@ interface FeatureItem {
         </nav>
       </header>
 
-      <main class="flex-1">
+      <main class="flex flex-1 flex-col">
         <!-- Hero Section -->
         <section
-          class="dms-auth-backdrop relative border-b border-[var(--border-subtle)] pt-14 pb-16 sm:pt-20 sm:pb-20 lg:pt-24 lg:pb-24"
+          class="dms-auth-backdrop relative border-b border-[var(--border-subtle)] pt-16 pb-16 sm:pt-24 sm:pb-20 lg:pt-28 lg:pb-24"
         >
           <div
             aria-hidden="true"
@@ -185,275 +131,11 @@ interface FeatureItem {
                 One place for everything you need to keep organized.
               </p>
             </div>
-
-            <!-- Product Preview -->
-            <div id="product-preview" class="dms-landing-preview-enter mt-12 scroll-mt-24 sm:mt-16">
-              <figure
-                aria-label="Visual preview of the DocVault dashboard and document repository"
-                class="overflow-hidden rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-surface)] shadow-xl dark:shadow-black/50"
-              >
-                <!-- Window Chrome Bar -->
-                <div
-                  class="flex items-center justify-between border-b border-[var(--border-subtle)] bg-[var(--bg-subtle)]/75 px-4 py-2.5"
-                >
-                  <div class="flex items-center gap-1.5" aria-hidden="true">
-                    <span class="h-2.5 w-2.5 rounded-full bg-slate-300 dark:bg-slate-600"></span>
-                    <span class="h-2.5 w-2.5 rounded-full bg-slate-300 dark:bg-slate-600"></span>
-                    <span class="h-2.5 w-2.5 rounded-full bg-slate-300 dark:bg-slate-600"></span>
-                  </div>
-                  <div
-                    class="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-0.5 text-[11px] font-medium text-[var(--text-muted)]"
-                  >
-                    docvault / dashboard
-                  </div>
-                  <span
-                    class="rounded-full bg-blue-50 px-2.5 py-0.5 text-[11px] font-medium text-blue-700 dark:bg-blue-950/60 dark:text-blue-300"
-                  >
-                    Preview
-                  </span>
-                </div>
-
-                <!-- Workspace Mockup Grid -->
-                <div class="grid select-none lg:grid-cols-[215px_1fr]">
-                  <!-- Sidebar Preview -->
-                  <div
-                    class="hidden flex-col border-r border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 lg:flex"
-                  >
-                    <div class="flex items-center gap-2 border-b border-[var(--border-subtle)] pb-3.5">
-                      <span
-                        class="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-600 text-white"
-                      >
-                        <svg lucideFileText [size]="14"></svg>
-                      </span>
-                      <div class="leading-tight">
-                        <div class="text-[13px] font-semibold text-[var(--text-primary)]">
-                          DocVault
-                        </div>
-                        <div class="text-[10px] text-[var(--text-muted)]">Cloud Workspace</div>
-                      </div>
-                    </div>
-
-                    <div class="mt-4 space-y-1 text-[12px]">
-                      <div
-                        class="mb-1.5 px-2 text-[10px] font-semibold tracking-wider text-[var(--text-muted)] uppercase"
-                      >
-                        Workspace
-                      </div>
-                      <div
-                        class="flex items-center gap-2 rounded-md bg-blue-50 px-2.5 py-1.5 font-medium text-blue-700 dark:bg-blue-950/50 dark:text-blue-300"
-                      >
-                        <svg lucideFiles [size]="14"></svg>
-                        <span>Dashboard</span>
-                      </div>
-                      <div
-                        class="flex items-center gap-2 rounded-md px-2.5 py-1.5 text-[var(--text-secondary)]"
-                      >
-                        <svg lucideFolderOpen [size]="14"></svg>
-                        <span>All Documents</span>
-                      </div>
-                      <div
-                        class="flex items-center gap-2 rounded-md px-2.5 py-1.5 text-[var(--text-secondary)]"
-                      >
-                        <svg lucideFolder [size]="14"></svg>
-                        <span>Categories</span>
-                      </div>
-                      <div
-                        class="flex items-center gap-2 rounded-md px-2.5 py-1.5 text-[var(--text-secondary)]"
-                      >
-                        <svg lucideUpload [size]="14"></svg>
-                        <span>Upload Document</span>
-                      </div>
-                    </div>
-                  </div>
-
-                  <!-- Dashboard Canvas Preview -->
-                  <div class="bg-[var(--bg-app)]/70 p-4 sm:p-6">
-                    <div
-                      class="mb-5 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between"
-                    >
-                      <div>
-                        <h2 class="text-base font-semibold tracking-tight text-[var(--text-primary)] sm:text-lg">
-                          Repository Overview
-                        </h2>
-                        <p class="text-[12px] text-[var(--text-muted)]">
-                          Live metrics, recent uploads, and organized categories
-                        </p>
-                      </div>
-                      <div
-                        class="inline-flex w-fit items-center gap-1.5 rounded-lg bg-blue-600/10 px-3 py-1.5 text-[12px] font-medium text-blue-700 dark:bg-blue-500/15 dark:text-blue-300"
-                      >
-                        <svg lucideUpload [size]="13"></svg>
-                        <span>Upload Document</span>
-                      </div>
-                    </div>
-
-                    <!-- Summary Cards -->
-                    <div class="grid grid-cols-2 gap-3 xl:grid-cols-4">
-                      @for (metric of previewMetrics; track metric.label) {
-                        <div
-                          class="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3.5 shadow-2xs"
-                        >
-                          <div class="flex items-center justify-between gap-2">
-                            <span class="text-[11px] font-medium text-[var(--text-muted)]">
-                              {{ metric.label }}
-                            </span>
-                            <span
-                              class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg"
-                              [class]="metric.toneClass"
-                            >
-                              @switch (metric.icon) {
-                                @case ('files') {
-                                  <svg lucideFiles [size]="14"></svg>
-                                }
-                                @case ('calendar') {
-                                  <svg lucideCalendar [size]="14"></svg>
-                                }
-                                @case ('folder') {
-                                  <svg lucideFolder [size]="14"></svg>
-                                }
-                                @case ('drive') {
-                                  <svg lucideHardDrive [size]="14"></svg>
-                                }
-                              }
-                            </span>
-                          </div>
-                          <div
-                            class="tabular-nums mt-2 text-lg font-semibold tracking-tight text-[var(--text-primary)] sm:text-xl"
-                          >
-                            {{ metric.value }}
-                          </div>
-                          <div class="mt-0.5 text-[11px] text-[var(--text-muted)]">
-                            {{ metric.hint }}
-                          </div>
-                        </div>
-                      }
-                    </div>
-
-                    <!-- Recent Uploads + Categories -->
-                    <div class="mt-4 grid gap-4 xl:grid-cols-[1.65fr_1fr]">
-                      <!-- Recent Documents Table Preview -->
-                      <div
-                        class="overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-2xs"
-                      >
-                        <div
-                          class="flex items-center justify-between border-b border-[var(--border-subtle)] px-4 py-3"
-                        >
-                          <div>
-                            <div class="text-[13px] font-semibold text-[var(--text-primary)]">
-                              Recent Uploads
-                            </div>
-                            <div class="text-[11px] text-[var(--text-muted)]">
-                              Latest files added to your workspace
-                            </div>
-                          </div>
-                          <span class="text-[11px] font-medium text-blue-600 dark:text-blue-400">
-                            All Documents
-                          </span>
-                        </div>
-
-                        <div class="divide-y divide-[var(--border-subtle)]">
-                          @for (doc of previewDocuments; track doc.name) {
-                            <div
-                              class="flex items-center justify-between gap-3 px-4 py-2.5 text-left"
-                            >
-                              <div class="flex min-w-0 items-center gap-2.5">
-                                <span
-                                  class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--bg-subtle)] text-[var(--text-secondary)]"
-                                >
-                                  @if (doc.type === 'XLSX') {
-                                    <svg lucideFileSpreadsheet [size]="15"></svg>
-                                  } @else {
-                                    <svg lucideFileText [size]="15"></svg>
-                                  }
-                                </span>
-                                <div class="min-w-0">
-                                  <div
-                                    class="truncate text-[13px] font-medium text-[var(--text-primary)]"
-                                  >
-                                    {{ doc.name }}
-                                  </div>
-                                  <div class="text-[11px] text-[var(--text-muted)]">
-                                    {{ doc.category }} · {{ doc.uploader }} · {{ doc.date }}
-                                  </div>
-                                </div>
-                              </div>
-
-                              <div class="flex shrink-0 items-center gap-2.5">
-                                <span
-                                  class="rounded px-1.5 py-0.5 text-[10px] font-semibold tracking-wide"
-                                  [class]="doc.badgeClass"
-                                >
-                                  {{ doc.type }}
-                                </span>
-                                <span
-                                  class="tabular-nums hidden text-[11px] text-[var(--text-muted)] sm:inline"
-                                >
-                                  {{ doc.size }}
-                                </span>
-                                <span
-                                  class="hidden items-center gap-1 text-[var(--text-muted)] sm:inline-flex"
-                                >
-                                  <svg lucideEye [size]="13"></svg>
-                                  <svg lucideDownload [size]="13"></svg>
-                                </span>
-                              </div>
-                            </div>
-                          }
-                        </div>
-                      </div>
-
-                      <!-- Categories Overview Preview -->
-                      <div
-                        class="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-2xs"
-                      >
-                        <div
-                          class="flex items-center justify-between border-b border-[var(--border-subtle)] px-4 py-3"
-                        >
-                          <div>
-                            <div class="text-[13px] font-semibold text-[var(--text-primary)]">
-                              Document Categories
-                            </div>
-                            <div class="text-[11px] text-[var(--text-muted)]">
-                              Structured folders across teams
-                            </div>
-                          </div>
-                          <span class="text-[11px] font-medium text-blue-600 dark:text-blue-400">
-                            Manage
-                          </span>
-                        </div>
-
-                        <div class="divide-y divide-[var(--border-subtle)]">
-                          @for (category of previewCategories; track category.name) {
-                            <div class="flex items-center justify-between px-4 py-3">
-                              <div class="flex items-center gap-2.5">
-                                <span
-                                  class="flex h-7 w-7 items-center justify-center rounded-md bg-blue-50 text-blue-600 dark:bg-blue-950/60 dark:text-blue-400"
-                                >
-                                  <svg lucideFolder [size]="14"></svg>
-                                </span>
-                                <span class="text-[13px] font-medium text-[var(--text-primary)]">
-                                  {{ category.name }}
-                                </span>
-                              </div>
-                              <span
-                                class="tabular-nums rounded-full bg-[var(--bg-subtle)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--text-secondary)]"
-                              >
-                                {{ category.count }}
-                              </span>
-                            </div>
-                          }
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </figure>
-            </div>
           </div>
         </section>
 
         <!-- Key Features Section -->
-        <section id="features" class="scroll-mt-20 py-16 sm:py-20 lg:py-24">
+        <section id="features" class="flex-1 scroll-mt-20 py-14 sm:py-16 lg:py-20">
           <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div class="mx-auto max-w-2xl text-center">
               <p
@@ -513,16 +195,16 @@ interface FeatureItem {
           class="mx-auto flex max-w-6xl flex-col gap-5 px-4 py-8 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8"
         >
           <div class="flex flex-col gap-2">
-            <div class="flex items-center gap-2.5">
-              <div
-                class="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-600 text-white shadow-xs"
-              >
-                <svg lucideFileText [size]="14"></svg>
-              </div>
+            <a routerLink="/" class="flex w-fit items-center gap-2.5">
+              <img
+                src="/docvault-logo.svg"
+                alt="DocVault logo"
+                class="h-8 w-8 shrink-0 object-contain"
+              />
               <span class="text-[14px] font-semibold tracking-tight text-[var(--text-primary)]">
                 DocVault
               </span>
-            </div>
+            </a>
             <p class="text-[13px] text-[var(--text-muted)]">
               Centralized document storage, preview, and access control for your workspace.
             </p>
@@ -553,83 +235,6 @@ interface FeatureItem {
   `,
 })
 export class LandingPageComponent {
-  readonly previewMetrics: readonly PreviewMetric[] = [
-    {
-      label: 'Total Documents',
-      value: '128',
-      hint: 'Organized in workspace',
-      icon: 'files',
-      toneClass: 'bg-blue-50 text-blue-600 dark:bg-blue-950/60 dark:text-blue-400',
-    },
-    {
-      label: 'Uploaded This Month',
-      value: '24',
-      hint: 'Active monthly additions',
-      icon: 'calendar',
-      toneClass: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400',
-    },
-    {
-      label: 'Categories',
-      value: '6',
-      hint: 'Structured collections',
-      icon: 'folder',
-      toneClass: 'bg-[var(--bg-subtle)] text-[var(--text-secondary)]',
-    },
-    {
-      label: 'Storage Used',
-      value: '418 MB',
-      hint: 'Cloud asset storage',
-      icon: 'drive',
-      toneClass: 'bg-[var(--bg-subtle)] text-[var(--text-secondary)]',
-    },
-  ];
-
-  readonly previewDocuments: readonly PreviewDocItem[] = [
-    {
-      name: 'Q4_Financial_Report.pdf',
-      category: 'Finance',
-      type: 'PDF',
-      size: '2.4 MB',
-      uploader: 'A. Patel',
-      date: 'Today',
-      badgeClass: 'bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300',
-    },
-    {
-      name: 'Client_Service_Agreement.docx',
-      category: 'Legal & Contracts',
-      type: 'DOCX',
-      size: '840 KB',
-      uploader: 'R. Mehta',
-      date: 'Yesterday',
-      badgeClass: 'bg-[var(--bg-subtle)] text-[var(--text-secondary)]',
-    },
-    {
-      name: 'Annual_Budget_2026.xlsx',
-      category: 'Operations',
-      type: 'XLSX',
-      size: '1.2 MB',
-      uploader: 'S. Kulkarni',
-      date: '2 days ago',
-      badgeClass: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300',
-    },
-    {
-      name: 'System_Architecture_Diagram.png',
-      category: 'Engineering',
-      type: 'PNG',
-      size: '1.9 MB',
-      uploader: 'A. Patel',
-      date: '4 days ago',
-      badgeClass: 'bg-[var(--bg-subtle)] text-[var(--text-secondary)]',
-    },
-  ];
-
-  readonly previewCategories: readonly PreviewCategoryItem[] = [
-    { name: 'Finance', count: '42 files' },
-    { name: 'Legal & Contracts', count: '31 files' },
-    { name: 'Operations', count: '29 files' },
-    { name: 'Engineering', count: '26 files' },
-  ];
-
   readonly features: readonly FeatureItem[] = [
     {
       title: 'Centralized Document Storage',

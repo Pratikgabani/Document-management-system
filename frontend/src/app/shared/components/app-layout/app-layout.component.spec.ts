@@ -142,5 +142,13 @@ describe('AppLayoutComponent (Role-Based Navigation)', () => {
     expect(breadcrumb).toBeTruthy();
     const searchInput = root.querySelector('header input[type="search"]') as HTMLInputElement | null;
     expect(searchInput).toBeTruthy();
+
+    // Official DocVault SVG logo present in sidebar and mobile top bar
+    const sidebarLogo = root.querySelector('aside a[href="/dashboard"] img[src="/docvault-logo.svg"]');
+    const mobileLogo = root.querySelector('header a[href="/dashboard"] img[src="/docvault-logo.svg"]');
+    expect(sidebarLogo).not.toBeNull();
+    expect(mobileLogo).not.toBeNull();
+    expect(sidebarLogo?.className).toContain('object-contain');
+    expect(mobileLogo?.className).toContain('object-contain');
   });
 });

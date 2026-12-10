@@ -38,7 +38,7 @@ describe('LandingPageComponent', () => {
     document.documentElement.removeAttribute('data-theme');
   });
 
-  it('renders the hero copy, logo, product preview, key features, CTAs, and footer without API calls', () => {
+  it('renders the hero copy, logo, key features, CTAs, and footer without the dashboard preview or API calls', () => {
     const fixture = TestBed.createComponent(LandingPageComponent);
     fixture.detectChanges();
 
@@ -52,10 +52,15 @@ describe('LandingPageComponent', () => {
     );
     expect(text).toContain('One place for everything you need to keep organized.');
 
-    expect(text).toContain('Repository Overview');
-    expect(text).toContain('Total Documents');
-    expect(text).toContain('Recent Uploads');
-    expect(text).toContain('Document Categories');
+    expect(text).not.toContain('Repository Overview');
+    expect(text).not.toContain('docvault / dashboard');
+    expect(el.querySelector('#product-preview')).toBeNull();
+    expect(el.querySelector('a[href="#product-preview"]')).toBeNull();
+    expect(el.querySelector('header nav a[href="#features"]')).toBeNull();
+    const headerNav = el.querySelector('header nav');
+    expect(headerNav?.textContent).not.toContain('Features');
+    expect(headerNav?.children.length).toBe(2);
+    expect(el.querySelector('section#features')).not.toBeNull();
 
     expect(text).toContain('Centralized Document Storage');
     expect(text).toContain('Easy Document Access');
@@ -64,7 +69,15 @@ describe('LandingPageComponent', () => {
     expect(text).toContain('© 2026 DocVault. All rights reserved.');
 
     expect(el.querySelector('img[src*="logo1"]')).toBeNull();
-    expect(el.querySelectorAll('svg[lucideFileText]').length).toBeGreaterThanOrEqual(2);
+    const logos = Array.from(el.querySelectorAll('img[src="/docvault-logo.svg"]'));
+    expect(logos.length).toBe(2);
+    for (const logo of logos) {
+      expect(logo.className).toContain('object-contain');
+    }
+    const navbarBrandLink = el.querySelector('header nav a[href="/"]') as HTMLAnchorElement | null;
+    expect(navbarBrandLink).not.toBeNull();
+    expect(navbarBrandLink?.querySelector('img[src="/docvault-logo.svg"]')).not.toBeNull();
+    expect(navbarBrandLink?.textContent).toContain('DocVault');
 
     const loginLinks = Array.from(el.querySelectorAll('a[href="/login"]'));
     const registerLinks = Array.from(el.querySelectorAll('a[href="/register"]'));

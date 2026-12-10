@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
+  <title id="title">DocVault icon</title>
+  <desc id="desc">A blue folder holding a white document, protected by a cyan outlined shield and padlock.</desc>
+  <defs>
+    <linearGradient id="folder" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#18BDF5"/>
+      <stop offset=".48" stop-color="#1264E8"/>
+      <stop offset="1" stop-color="#092B86"/>
+    </linearGradient>
+    <linearGradient id="folderBack" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1469F4"/>
+      <stop offset="1" stop-color="#071D61"/>
+    </linearGradient>
+    <linearGradient id="cyan" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#65F4F2"/>
+      <stop offset=".55" stop-color="#17C9F5"/>
+      <stop offset="1" stop-color="#1680F4"/>
+    </linearGradient>
+    <linearGradient id="paper" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#E7F0FF"/>
+    </linearGradient>
+    <linearGradient id="fold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#DCE8FF"/>
+      <stop offset="1" stop-color="#8FB5FF"/>
+    </linearGradient>
+    <linearGradient id="lock" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#DCEBFF"/>
+    </linearGradient>
+    <filter id="shadow" x="-25%" y="-25%" width="150%" height="160%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="9"/>
+      <feOffset dy="8"/>
+      <feComponentTransfer><feFuncA type=" linear" slope=".22"/></feComponentTransfer>
+      <feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+
+  <!-- Rear folder -->
+  <path d="M83 180c0-20 16-36 36-36h94l35 35h145c20 0 36 16 36 36v174c0 20-16 36-36 36H119c-20 0-36-16-36-36z"
+        fill="url(#folderBack)"/>
+
+  <!-- Document -->
+  <path d="M162 82h145l68 68v133H162c-20 0-36-16-36-36V118c0-20 16-36 36-36z"
+        fill="url(#paper)" filter="url(#shadow)"/>
+  <path d="M307 82v47c0 12 9 21 21 21h47z" fill="url(#fold)"/>
+  <path d="M178 145h111M178 183h111M178 221h72" stroke="#9BB2E1" stroke-width="13" stroke-linecap="round"/>
+
+  <!-- Front folder -->
+  <path d="M105 218c0-19 15-34 34-34h83c13 0 23 5 33 15l18 18c7 7 15 10 25 10h117c22 0 39 17 39 39v123c0 22-17 39-39 39H145c-22 0-40-18-40-40z"
+        fill="url(#folder)" stroke="#31D8F4" stroke-width="5" stroke-linejoin="round"/>
+
+  <!-- Protective shield -->
+  <g filter="url(#shadow)">
+    <path d="M308 247c-34 22-71 37-108 47v83c0 55 43 91 108 119 65-28 108-64 108-119v-83c-37-10-74-25-108-47z"
+          fill="#071D5A" stroke="url(#cyan)" stroke-width="13" stroke-linejoin="round"/>
+    <path d="M308 273c-27 16-55 28-83 36v67c0 39 29 66 83 91 54-25 83-52 83-91v-67c-28-8-56-20-83-36z"
+          fill="#0A286E" opacity=".75"/>
+  </g>
+
+  <!-- Padlock -->
+  <path d="M281 352v-21c0-15 12-27 27-27s27 12 27 27v21"
+        fill="none" stroke="url(#lock)" stroke-width="15" stroke-linecap="round"/>
+  <rect x="269" y="345" width="78" height="72" rx="16" fill="url(#lock)"/>
+  <circle cx="308" cy="374" r="8" fill="#123A86"/>
+  <path d="M308 382v16" stroke="#123A86" stroke-width="8" stroke-linecap="round"/>
+
+  <!-- Subtle orbit accent -->
+  <path d="M77 390c34 27 100 21 170-8" fill="none" stroke="url(#cyan)" stroke-width="10" stroke-linecap="round" opacity=".95"/>
+  <path d="M421 329c28-20 43-43 45-65" fill="none" stroke="url(#cyan)" stroke-width="9" stroke-linecap="round" opacity=".9"/>
+</svg>

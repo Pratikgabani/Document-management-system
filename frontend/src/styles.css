@@ -199,10 +199,6 @@
   .dms-landing-enter {
     animation: dmsRouteIn 320ms cubic-bezier(0.16, 1, 0.3, 1) both;
   }
-
-  .dms-landing-preview-enter {
-    animation: dmsRouteIn 440ms cubic-bezier(0.16, 1, 0.3, 1) 90ms both;
-  }
 }
 
 /* Readable typography & table/image formatting for DOMPurify-sanitized DOCX previews */

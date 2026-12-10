@@ -5,7 +5,6 @@ import {
   LucideCircleExclamationPoint,
   LucideEye,
   LucideEyeOff,
-  LucideFileText,
   LucideLock,
   LucideMail,
   LucideShieldCheck,
@@ -23,7 +22,6 @@ import { extractApiErrorMessage } from '../../shared/utils/formatters';
     ReactiveFormsModule,
     RouterLink,
     ThemeToggleComponent,
-    LucideFileText,
     LucideUser,
     LucideMail,
     LucideLock,
@@ -40,9 +38,13 @@ import { extractApiErrorMessage } from '../../shared/utils/formatters';
 
       <div class="dms-page-enter mx-auto w-full max-w-[420px]">
         <div class="mb-7 flex flex-col items-center text-center">
-          <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-600 text-white shadow-xs">
-            <svg lucideFileText [size]="21"></svg>
-          </div>
+          <a
+            routerLink="/"
+            aria-label="Go to DocVault homepage"
+            class="inline-flex items-center justify-center rounded-xl transition-transform duration-150 hover:scale-[1.03] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+          >
+            <img src="/docvault-logo.svg" alt="DocVault logo" class="h-12 w-12 object-contain" />
+          </a>
           <h1 class="mt-4 text-xl font-semibold tracking-tight text-[var(--text-primary)] sm:text-2xl">
             Create your account
           </h1>
