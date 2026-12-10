@@ -13,7 +13,7 @@ services:
       - key: JWT_EXPIRES_IN
         value: 1d
       - key: CLIENT_URL
-        sync: false
+        value: https://docvault-frontend-it8r.onrender.com,http://localhost:4200
       - key: MONGODB_URI
         sync: false
       - key: JWT_SECRET

@@ -30,25 +30,44 @@ const normalizeOrigin = (value) =>
     .trim()
     .replace(/\/+$/, '');
 
-const getAllowedOrigins = () =>
-  process.env.CLIENT_URL
-    ? process.env.CLIENT_URL.split(',').map(normalizeOrigin).filter(Boolean)
-    : ['http://localhost:4200'];
+const PRODUCTION_FRONTEND_ORIGIN = 'https://docvault-frontend-it8r.onrender.com';
+
+const isHostedProduction = () =>
+  process.env.NODE_ENV === 'production' || Boolean(process.env.RENDER);
+
+const getAllowedOrigins = () => {
+  if (!process.env.CLIENT_URL) {
+    return isHostedProduction()
+      ? [PRODUCTION_FRONTEND_ORIGIN, 'http://localhost:4200']
+      : ['http://localhost:4200'];
+  }
+
+  const configured = process.env.CLIENT_URL.split(',').map(normalizeOrigin).filter(Boolean);
+  if (
+    isHostedProduction() &&
+    configured.every((origin) => origin.startsWith('http://localhost')) &&
+    !configured.includes(PRODUCTION_FRONTEND_ORIGIN)
+  ) {
+    return [PRODUCTION_FRONTEND_ORIGIN, ...configured];
+  }
+
+  return configured;
+};
 
 const getAuthCookieOptions = (req) => {
-  const isProd = process.env.NODE_ENV === 'production';
+  const hostedProd = isHostedProduction();
   const forwardedProto = String(
     (req && req.headers && req.headers['x-forwarded-proto']) || ''
   )
     .split(',')[0]
     .trim()
     .toLowerCase();
-  const isSecureRequest = isProd || Boolean(req && (req.secure || forwardedProto === 'https'));
+  const isSecureRequest = hostedProd || Boolean(req && (req.secure || forwardedProto === 'https'));
 
   return {
     httpOnly: true,
     secure: isSecureRequest,
-    sameSite: isProd ? 'none' : 'lax',
+    sameSite: hostedProd || isSecureRequest ? 'none' : 'lax',
     maxAge: parseDurationMs(getJwtExpiresIn()),
     path: '/',
   };

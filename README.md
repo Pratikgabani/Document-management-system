@@ -244,6 +244,10 @@ Full recorded test results, security checks, and known limitations are documente
 
 ## Production Deployment Guide (Render / Vercel)
 
+Configured Render URLs:
+- **Frontend**: `https://docvault-frontend-it8r.onrender.com`
+- **Backend API**: `https://docvault-backend-l3s1.onrender.com/api` (Health check: `https://docvault-backend-l3s1.onrender.com/api/health`)
+
 A root Blueprint is provided in [render.yaml](render.yaml), and optional Vercel SPA routing is configured in [frontend/vercel.json](frontend/vercel.json).
 
 ### Architecture Checklist
@@ -258,14 +262,14 @@ A root Blueprint is provided in [render.yaml](render.yaml), and optional Vercel 
      - `JWT_EXPIRES_IN=1d`
      - `MONGODB_URI`, `JWT_SECRET`, `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`
      - `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`
-     - `CLIENT_URL` — set initially or update immediately after frontend deployment to your exact deployed frontend origin (e.g. `https://dms-frontend.onrender.com`; comma-separated if supporting multiple domains).
+     - `CLIENT_URL` — set to your exact deployed frontend origin (`https://docvault-frontend-it8r.onrender.com`; comma-separated if supporting multiple domains such as `https://docvault-frontend-it8r.onrender.com,http://localhost:4200`).
    - After the first deploy connects to MongoDB, open the **Render Shell** for `dms-backend` and run:
      ```bash
      npm run seed:admin
      ```
 
 2. **Point Angular Production Environment to Deployed Backend**
-   - Edit `frontend/src/environments/environment.ts` and set `apiBaseUrl` to your issued Render backend URL with `/api` appended (for example: `https://<your-backend-service>.onrender.com/api`), then commit and push before building the frontend.
+   - [environment.ts](frontend/src/environments/environment.ts) sets `apiBaseUrl` to `'https://docvault-backend-l3s1.onrender.com/api'` for production builds (`npm run build`). Keep [environment.development.ts](frontend/src/environments/environment.development.ts) on `'http://localhost:5000/api'` for local `ng serve`.
 
 3. **Deploy Angular Frontend on Render (Static Site)** *(or Vercel)*
    - **Render Static Site** (`render.yaml`):

@@ -1,6 +1,7 @@
 # Document Management System — REST API Documentation
 
 **Base URL (Local Development)**: `http://localhost:5000/api`  
+**Base URL (Production)**: `https://docvault-backend-l3s1.onrender.com/api`  
 **Content-Type**: `application/json` (except `POST /api/documents` using `multipart/form-data`, and `/download`/`/preview` streaming binary responses).
 
 ---
