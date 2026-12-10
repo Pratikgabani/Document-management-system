@@ -183,6 +183,11 @@ Lists documents with server-side search, filtering, sorting, and pagination.
 - `order`: `desc` (default) or `asc`.
 - `page` (default `1`), `limit` (default `10`, max `100`).
 
+### `GET /api/documents/my`
+Lists only documents uploaded by the authenticated user (`uploadedBy === req.user._id`), supporting server-side `search`, `category`, `fileType`, `sortBy` (`uploadedAt`), `order` (`desc` or `asc`), `page`, and `limit` (`max 100`).
+- **Security**: Always derives the owner ID strictly from the verified JWT identity (`req.user._id`); any client-supplied `uploadedBy` query parameter is ignored.
+- Returns `{ success, data, pagination }` with sanitized document metadata (`category` and `uploadedBy` populated; Cloudinary storage IDs omitted).
+
 ### `GET /api/documents/:id`
 Returns sanitized document metadata (`category` and `uploadedBy` populated).
 

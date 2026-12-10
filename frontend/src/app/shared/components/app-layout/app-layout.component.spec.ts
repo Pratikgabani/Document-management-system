@@ -59,10 +59,16 @@ describe('AppLayoutComponent (Role-Based Navigation)', () => {
     expect(text).toContain('alice@example.com');
     expect(text).toContain('Dashboard');
     expect(text).toContain('All Documents');
+    expect(text).toContain('My Documents');
     expect(text).toContain('Upload Document');
     expect(text).not.toContain('User Management');
     expect(text).not.toContain('Categories');
     expect(text).not.toContain('Activity Logs');
+
+    const cmp = fixture.componentInstance;
+    cmp.currentPath.set('/my-documents');
+    expect(cmp.sectionLabel()).toBe('Workspace');
+    expect(cmp.pageTitle()).toBe('My Documents');
   });
 
   it('shows Categories, User Management, and Activity Logs links to Admin users', () => {

@@ -1,9 +1,9 @@
-import { HttpClient, HttpEvent, HttpParams, HttpRequest } from '@angular/common/http';
+import { HttpClient, HttpEvent, HttpEventType, HttpParams, HttpRequest } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable, map } from 'rxjs';
+import { Observable, Subject, map, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { ApiResponse, PaginatedApiResponse } from '../models/api.model';
-import { DocumentItem, DocumentQueryParams } from '../models/document.model';
+import { DocumentItem, DocumentQueryParams, MyDocumentQueryParams } from '../models/document.model';
 
 export interface DocumentPreviewInfo {
   documentId: string;
@@ -23,27 +23,51 @@ export interface DocumentPreviewInfo {
 export class DocumentService {
   private readonly http = inject(HttpClient);
   private readonly apiUrl = `${environment.apiBaseUrl}/documents`;
+  private readonly _documentUploaded$ = new Subject<DocumentItem>();
+
+  readonly documentUploaded$ = this._documentUploaded$.asObservable();
 
   uploadDocument(formData: FormData): Observable<HttpEvent<ApiResponse<DocumentItem>>> {
     const req = new HttpRequest('POST', this.apiUrl, formData, {
       reportProgress: true,
       withCredentials: true,
     });
-    return this.http.request<ApiResponse<DocumentItem>>(req);
+    return this.http.request<ApiResponse<DocumentItem>>(req).pipe(
+      tap((event) => {
+        if (event.type === HttpEventType.Response && event.body?.data) {
+          this._documentUploaded$.next(event.body.data);
+        }
+      })
+    );
   }
 
   getDocuments(query: DocumentQueryParams = {}): Observable<PaginatedApiResponse<DocumentItem>> {
+    const params = this.buildListParams(query, true);
+    return this.http.get<PaginatedApiResponse<DocumentItem>>(this.apiUrl, {
+      params,
+      withCredentials: true,
+    });
+  }
+
+  getMyDocuments(query: MyDocumentQueryParams = {}): Observable<PaginatedApiResponse<DocumentItem>> {
+    const params = this.buildListParams(query, false);
+    return this.http.get<PaginatedApiResponse<DocumentItem>>(`${this.apiUrl}/my`, {
+      params,
+      withCredentials: true,
+    });
+  }
+
+  private buildListParams(query: DocumentQueryParams, includeUploader: boolean): HttpParams {
     let params = new HttpParams();
     if (query.search?.trim()) params = params.set('search', query.search.trim());
     if (query.category) params = params.set('category', query.category);
     if (query.fileType) params = params.set('fileType', query.fileType);
-    if (query.uploadedBy) params = params.set('uploadedBy', query.uploadedBy);
+    if (includeUploader && query.uploadedBy) params = params.set('uploadedBy', query.uploadedBy);
     if (query.sortBy) params = params.set('sortBy', query.sortBy);
     if (query.order) params = params.set('order', query.order);
     if (query.page) params = params.set('page', String(query.page));
     if (query.limit) params = params.set('limit', String(query.limit));
-
-    return this.http.get<PaginatedApiResponse<DocumentItem>>(this.apiUrl, { params });
+    return params;
   }
 
   getDocumentById(id: string): Observable<DocumentItem> {

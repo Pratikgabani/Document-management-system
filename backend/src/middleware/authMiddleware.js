@@ -195,6 +195,10 @@ const authenticatePreview = async (req, res, next) => {
       throw new ApiError(403, 'Your account is deactivated. Contact an administrator.');
     }
 
+    if (!['admin', 'user'].includes(user.role)) {
+      throw new ApiError(403, 'You do not have permission to perform this action.');
+    }
+
     req.user = user;
     req.authPayload = decoded;
     return next();

@@ -7,6 +7,7 @@ import {
   LucideFiles,
   LucideFileText,
   LucideFolder,
+  LucideFolderOpen,
   LucideLayoutDashboard,
   LucideLogOut,
   LucideMenu,
@@ -34,6 +35,7 @@ import { ThemeToggleComponent } from '../theme-toggle/theme-toggle.component';
     LucideFileText,
     LucideLayoutDashboard,
     LucideFiles,
+    LucideFolderOpen,
     LucideUpload,
     LucideFolder,
     LucideUsers,
@@ -112,6 +114,16 @@ import { ThemeToggleComponent } from '../theme-toggle/theme-toggle.component';
           >
             <svg lucideFiles [size]="16"></svg>
             <span>All Documents</span>
+          </a>
+
+          <a
+            routerLink="/my-documents"
+            routerLinkActive="bg-blue-50/90 text-blue-700 font-semibold ring-1 ring-blue-200/70 dark:bg-blue-500/15 dark:text-blue-400 dark:ring-blue-500/25"
+            (click)="mobileMenuOpen.set(false)"
+            class="flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13.5px] font-medium text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+          >
+            <svg lucideFolderOpen [size]="16"></svg>
+            <span>My Documents</span>
           </a>
 
           <a
@@ -332,6 +344,7 @@ export class AppLayoutComponent {
     const path = this.currentPath().split('?')[0];
     if (path.startsWith('/dashboard') || path === '/') return 'Dashboard';
     if (path.startsWith('/documents')) return 'All Documents';
+    if (path.startsWith('/my-documents')) return 'My Documents';
     if (path.startsWith('/upload')) return 'Upload Document';
     if (path.startsWith('/categories')) return 'Category Management';
     if (path.startsWith('/users')) return 'User Management';

@@ -154,8 +154,9 @@ const createDocument = async ({ body, file, fileValidation, user }) => {
 
 /**
  * Lists documents using MongoDB search, category filtering, sorting, and pagination.
+ * When `ownerId` is provided, strictly scopes results to the authenticated user regardless of query parameters.
  */
-const listDocuments = async (queryParams) => {
+const listDocuments = async (queryParams = {}, { ownerId = null } = {}) => {
   const {
     search = '',
     category = '',
@@ -168,14 +169,26 @@ const listDocuments = async (queryParams) => {
   } = queryParams;
 
   const filter = {};
+  let enforcedOwnerObjectId = null;
+
+  if (ownerId !== null && ownerId !== undefined) {
+    if (!mongoose.Types.ObjectId.isValid(ownerId)) {
+      throw new ApiError(401, 'Authenticated user identity is invalid');
+    }
+    enforcedOwnerObjectId = new mongoose.Types.ObjectId(ownerId);
+    filter.uploadedBy = enforcedOwnerObjectId;
+  }
 
   const trimmedSearch = sanitizeText(search);
   if (trimmedSearch) {
     const regex = new RegExp(escapeRegex(trimmedSearch), 'i');
-    const matchingUsers = await User.find({
-      $or: [{ name: regex }, { email: regex }],
-    }).select('_id');
-    const matchingUserIds = matchingUsers.map((u) => u._id);
+    let matchingUserIds = [];
+    if (!enforcedOwnerObjectId) {
+      const matchingUsers = await User.find({
+        $or: [{ name: regex }, { email: regex }],
+      }).select('_id');
+      matchingUserIds = matchingUsers.map((u) => u._id);
+    }
 
     filter.$or = [
       { name: regex },
@@ -198,12 +211,14 @@ const listDocuments = async (queryParams) => {
     filter.fileType = trimmedFileType;
   }
 
-  const trimmedUploader = sanitizeText(uploadedBy);
-  if (trimmedUploader) {
-    if (!mongoose.Types.ObjectId.isValid(trimmedUploader)) {
-      throw new ApiError(400, 'Invalid uploader filter ID');
+  if (!enforcedOwnerObjectId) {
+    const trimmedUploader = sanitizeText(uploadedBy);
+    if (trimmedUploader) {
+      if (!mongoose.Types.ObjectId.isValid(trimmedUploader)) {
+        throw new ApiError(400, 'Invalid uploader filter ID');
+      }
+      filter.uploadedBy = new mongoose.Types.ObjectId(trimmedUploader);
     }
-    filter.uploadedBy = new mongoose.Types.ObjectId(trimmedUploader);
   }
 
   const allowedSortFields = new Set(['uploadedAt', 'name', 'fileSize']);

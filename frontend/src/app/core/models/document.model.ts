@@ -34,3 +34,5 @@ export interface DocumentQueryParams {
   page?: number;
   limit?: number;
 }
+
+export type MyDocumentQueryParams = Omit<DocumentQueryParams, 'uploadedBy'>;

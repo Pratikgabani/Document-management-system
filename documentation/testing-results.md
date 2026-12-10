@@ -235,3 +235,16 @@ Executed after installing `xlsx` (`0.18.5`), `mammoth` (`1.13.1`), and `dompurif
 | Modal integration Vitest specs (`document-details-modal.component.spec.ts`) | `npx ng test --watch=false` (`Vitest v4.1.12`) | `7` tests passed (`647ms` in final suite run): multi-sheet `.xlsx` tab switching & zoom, formatted `.docx` DOM rendering, `401` unauthorized & corrupted `.xlsx` error fallback + retry, `.doc` unsupported card without stream request, `PDF`/`JPEG` regressions, and `Delete`/`Escape` behavior | **PASS** |
 | Full Angular Vitest & production build verification | `npx ng build` & `npx ng test --watch=false` | Build succeeded with `0` errors & zero CommonJS warnings in `6.939s` (`507.29 kB` initial / `96.31 kB` transfer; lazy chunks `xlsx` `432.16 kB`, `mammoth` `324.39 kB`, `purify-es` `32.25 kB`); Vitest passed `18` test files / `53` tests in `35.47s` | **PASS** |
 | Live Chrome DevTools interactive DOM click check (`http://localhost:4200`) | Browser subagent (`61f43c06-f600-4e29-875b-0d3e58b6f058`) | **Blocked**: `Could not find DevToolsActivePort for chrome at C:\Users\GABANI\AppData\Local\Google\Chrome\User Data\DevToolsActivePort` (`chrome://inspect/#remote-debugging` not enabled) | **Blocked (Remote Debugging Off)** |
+
+---
+
+## 11. My Documents Feature & Regression Verification
+
+Executed after implementing `GET /api/documents/my` (`ownerId` isolation), `DocumentService.getMyDocuments`, `UploadPageComponent` return navigation, `/my-documents` routing & sidebar entry, `MyDocumentsPageComponent` (List & Grid views), and fixing the download audit timing order in `documentController.js`.
+
+| Check / Suite | Command / Context | Observed Result | Status |
+|---|---|---|---|
+| My Documents live E2E & security suite (`test-my-documents-e2e.js`) | `admin`, `userA`, `userB`, unauth (against live MongoDB Atlas & Cloudinary) | `PASS [1]`–`[8]`: `401` on unauth `/my`, download & delete; empty collection `0` records; User A `/my` & `?uploadedBy=<userB>` spoofing blocked; User A `403` on deleting User B doc; `search`, `category`, `fileType`, newest/oldest sorting, `17`-doc pagination across `4` pages, preview, download, and Cloudinary deletion verified | **PASS** |
+| Preview, resource-type, ownership & audit regression (`test-preview-and-resources.js`) | Live MongoDB Atlas & Cloudinary | Exited `0` in `57s`: all `8` formats + `7` existing Atlas documents + download/preview audit isolation (`0` false download logs on preview, `1` on explicit download) + Cloudinary cleanup passed | **PASS** |
+| Angular production build (`npx ng build`) | `d:\Document-management-system\frontend` | `0` errors in `6.239s`; initial bundle `517.41 kB` (`96.65 kB` transfer, `1` CLI warning `17.41 kB` over `500.00 kB`), lazy chunk `my-documents-page-component` `36.38 kB` (`7.03 kB` transfer) | **PASS** |
+| Angular Vitest suite (`npx ng test --watch=false`) | `d:\Document-management-system\frontend` | `19 passed (19)` test files, `57 passed (57)` tests passed in `37.88s`, including `my-documents-page.component.spec.ts` (`3` tests), `upload-page.component.spec.ts` (`2` tests), and `app-layout.component.spec.ts` (`3` tests) | **PASS** |

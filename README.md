@@ -18,6 +18,7 @@ A full-stack Document Management System built with **Angular 21**, **Node.js / E
   - Streaming **SHA-256** checksum verification prevents duplicate file uploads (`409 Conflict`).
   - Stored in Cloudinary (`type: 'authenticated'`) using file-type-aware resource selection (`resource_type: 'image'` for PDF/PNG/JPG/JPEG with automatic `'raw'` fallback for encrypted/unparseable PDFs; `resource_type: 'raw'` for DOC/DOCX/XLS/XLSX).
   - Atomic failure safety: rolls back Cloudinary uploads on MongoDB save errors, blocks MongoDB record deletion if Cloudinary deletion fails, and removes temporary Multer upload files on all paths.
+  - **Upload, Workspace Library & My Documents**: Every authenticated user has both **All Documents** (shared workspace repository) and **My Documents** (`/my-documents`, backed by `GET /api/documents/my` strictly scoped to `req.user._id`) with search, category/format filters, newest/oldest sorting, Grid/List layout toggle, pagination, preview, download, and delete confirmation.
   - **Inline Preview & Secure Download**: Streams authenticated assets through the backend so Cloudinary secrets and storage URLs never reach the browser. Supports inline modal preview for PDFs, images, multi-worksheet Excel spreadsheets (`.xlsx` / `.xls` parsed client-side with SheetJS `xlsx`), and Word `.docx` files (converted client-side via `mammoth` and sanitized with `DOMPurify`), while providing a clear fallback + download option for legacy `.doc` files.
 
 - **Dashboard, Categories, Users & Audit Logs**

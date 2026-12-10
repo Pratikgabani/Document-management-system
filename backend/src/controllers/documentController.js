@@ -79,6 +79,21 @@ const getDocuments = async (req, res, next) => {
   }
 };
 
+const getMyDocuments = async (req, res, next) => {
+  try {
+    const result = await documentService.listDocuments(req.query, {
+      ownerId: req.user._id,
+    });
+    res.status(200).json({
+      success: true,
+      data: result.documents,
+      pagination: result.pagination,
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
 const getDocumentById = async (req, res, next) => {
   try {
     const document = await documentService.getDocumentById(req.params.id);
@@ -114,8 +129,6 @@ const streamDocument = (inline) => async (req, res, next) => {
       }
     });
 
-    fileData.stream.pipe(res);
-
     if (!inline) {
       await auditService.recordAuditEvent({
         actor: req.user,
@@ -133,6 +146,8 @@ const streamDocument = (inline) => async (req, res, next) => {
         req,
       });
     }
+
+    fileData.stream.pipe(res);
   } catch (err) {
     if (!inline) {
       await auditService.recordAuditEvent({
@@ -231,6 +246,7 @@ const deleteDocument = async (req, res, next) => {
 module.exports = {
   uploadDocument,
   getDocuments,
+  getMyDocuments,
   getDocumentById,
   downloadDocument,
   previewDocument,

@@ -1,7 +1,7 @@
 import { HttpEventType } from '@angular/common/http';
 import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
   LucideCircleExclamationPoint,
   LucideFileUp,
@@ -292,7 +292,7 @@ const MAX_SIZE_BYTES = 10 * 1024 * 1024; // 10 MB
           <!-- Form Footer -->
           <div class="flex items-center justify-end gap-2.5 border-t border-[var(--border-subtle)] pt-4">
             <a
-              routerLink="/documents"
+              [routerLink]="returnToMyDocuments() ? '/my-documents' : '/documents'"
               class="inline-flex h-9 items-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 text-[13px] font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
             >
               Cancel
@@ -323,6 +323,7 @@ export class UploadPageComponent implements OnInit, OnDestroy {
   readonly authService = inject(AuthService);
   private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
 
   readonly categories = signal<Category[]>([]);
   readonly selectedFile = signal<File | null>(null);
@@ -332,6 +333,7 @@ export class UploadPageComponent implements OnInit, OnDestroy {
   readonly uploadProgress = signal(0);
   readonly fileError = signal<string | null>(null);
   readonly errorMessage = signal<string | null>(null);
+  readonly returnToMyDocuments = signal(false);
 
   readonly selectedFileExtension = computed(() => {
     const file = this.selectedFile();
@@ -360,6 +362,10 @@ export class UploadPageComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
+    this.returnToMyDocuments.set(
+      this.route.snapshot.queryParamMap.get('returnTo') === 'my-documents'
+    );
+
     this.categoryService.getCategories().subscribe({
       next: (cats) => {
         this.categories.set(cats);
@@ -442,7 +448,9 @@ export class UploadPageComponent implements OnInit, OnDestroy {
         } else if (event.type === HttpEventType.Response) {
           this.uploading.set(false);
           this.toast.success(`"${name.trim()}" uploaded to cloud storage.`);
-          this.router.navigate(['/documents']);
+          this.router.navigate([
+            this.returnToMyDocuments() ? '/my-documents' : '/documents',
+          ]);
         }
       },
       error: (err) => {

@@ -37,6 +37,13 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'my-documents',
+        loadComponent: () =>
+          import('./features/my-documents/my-documents-page.component').then(
+            (m) => m.MyDocumentsPageComponent
+          ),
+      },
+      {
         path: 'upload',
         loadComponent: () =>
           import('./features/upload/upload-page.component').then((m) => m.UploadPageComponent),
