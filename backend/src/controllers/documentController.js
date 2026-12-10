@@ -158,7 +158,10 @@ const downloadDocument = streamDocument(false);
 const previewDocument = async (req, res, next) => {
   if (req.query.format === 'json') {
     try {
-      const protocol = req.headers['x-forwarded-proto'] || req.protocol;
+      const forwardedProto = String(req.headers['x-forwarded-proto'] || '')
+        .split(',')[0]
+        .trim();
+      const protocol = forwardedProto || req.protocol;
       const baseApiUrl = `${protocol}://${req.get('host')}/api`;
       const metadata = await documentService.getDocumentPreviewMetadata(
         req.params.id,

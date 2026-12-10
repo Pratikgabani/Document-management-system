@@ -3,7 +3,7 @@ const cors = require('cors');
 const express = require('express');
 const mongoose = require('mongoose');
 
-const { getAllowedOrigins } = require('./config/auth');
+const { getAllowedOrigins, normalizeOrigin } = require('./config/auth');
 const authRoutes = require('./routes/authRoutes');
 const userRoutes = require('./routes/userRoutes');
 const categoryRoutes = require('./routes/categoryRoutes');
@@ -18,12 +18,12 @@ const app = express();
 // Trust reverse proxy (e.g., Render) for accurate secure cookies & rate-limit IPs
 app.set('trust proxy', 1);
 
-const allowedOrigins = getAllowedOrigins();
-
 app.use(
   cors({
     origin: (origin, callback) => {
-      if (!origin || allowedOrigins.includes(origin)) {
+      const allowedOrigins = getAllowedOrigins();
+      const normalized = origin ? normalizeOrigin(origin) : '';
+      if (!origin || allowedOrigins.includes(normalized)) {
         return callback(null, true);
       }
       return callback(new ApiError(403, `Origin ${origin} is not allowed by CORS`));

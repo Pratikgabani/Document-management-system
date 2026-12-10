@@ -2,7 +2,12 @@ const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 const auditService = require('../services/auditService');
 const ApiError = require('../utils/ApiError');
-const { AUTH_COOKIE_NAME, getAllowedOrigins, getJwtSecret } = require('../config/auth');
+const {
+  AUTH_COOKIE_NAME,
+  getAllowedOrigins,
+  getJwtSecret,
+  normalizeOrigin,
+} = require('../config/auth');
 const { isTokenRevoked } = require('../utils/tokenBlacklist');
 
 const SAFE_HTTP_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
@@ -17,7 +22,7 @@ const verifyCookieOrigin = (req) => {
   const allowedOrigins = getAllowedOrigins();
   const origin = req.headers.origin;
   if (origin) {
-    if (!allowedOrigins.includes(origin)) {
+    if (!allowedOrigins.includes(normalizeOrigin(origin))) {
       throw new ApiError(403, 'Cross-origin state-changing request rejected');
     }
     return;
@@ -25,8 +30,13 @@ const verifyCookieOrigin = (req) => {
 
   const referer = req.headers.referer;
   if (referer) {
-    const matchesAllowed = allowedOrigins.some((allowed) => referer.startsWith(allowed));
-    if (!matchesAllowed) {
+    let refererOrigin = '';
+    try {
+      refererOrigin = normalizeOrigin(new URL(referer).origin);
+    } catch {
+      refererOrigin = '';
+    }
+    if (!refererOrigin || !allowedOrigins.includes(refererOrigin)) {
       throw new ApiError(403, 'Cross-site referer rejected for authenticated request');
     }
   }

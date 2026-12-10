@@ -8,9 +8,20 @@
 ## Authentication, Cookies & Security
 
 - **Session Transport**: `POST /api/auth/register` and `POST /api/auth/login` issue an **`HttpOnly` cookie** named `dms_token` (`SameSite=Lax` in development, `SameSite=None; Secure` in production behind proxy). Raw JWTs are never included in JSON response bodies.
-- **CORS & Credentials**: Configured for `CLIENT_URL` allowlist with `credentials: true`. Browser requests must include `withCredentials: true`.
-- **CSRF Mitigation**: State-changing cookie-authenticated requests (`POST`, `PUT`, `PATCH`, `DELETE`) verify `Origin`/`Referer` against `CLIENT_URL`. (A `Bearer` `Authorization` header fallback is also accepted by `authenticate` for CLI/API tooling.)
+- **CORS & Credentials**: Configured for `CLIENT_URL` allowlist (comma-separated, trailing slashes normalized automatically) with `credentials: true`. Browser requests must include `withCredentials: true`.
+- **CSRF Mitigation**: State-changing cookie-authenticated requests (`POST`, `PUT`, `PATCH`, `DELETE`) verify exact `Origin` (or parsed `Referer` origin) equality against `CLIENT_URL`. (A `Bearer` `Authorization` header fallback is also accepted by `authenticate` for CLI/API tooling.)
 - **Rate Limiting**: `POST /api/auth/register` and `POST /api/auth/login` are rate-limited (default 20 requests per 15-minute window per IP, returning `429 Too Many Requests`).
+
+### Standard JSON Error Response Format
+All error responses are formatted by `errorHandler.js` / `notFoundHandler`:
+```json
+{
+  "success": false,
+  "message": "Human-readable error description",
+  "details": ["Optional validation error messages (only when applicable)"]
+}
+```
+*(Stack traces are never included when `NODE_ENV=production`.)*
 
 ### Role-Based Access Control (RBAC)
 - **`admin`**: Full access — manage categories (`POST/PUT/DELETE`), manage users (`GET/PATCH`), upload/view/download/preview documents, and delete **any** document.
@@ -110,6 +121,14 @@ Changes a user's role (`"admin"` or `"user"`). Rejects self-demotion and prevent
 **Request Body**:
 ```json
 { "role": "admin" }
+```
+
+### `PATCH /api/users/:id`
+Combined endpoint supporting partial updates to `role` and/or `isActive` (requires at least one of those fields; enforces the same self-protection and last-active-Admin checks).
+
+**Request Body**:
+```json
+{ "role": "user", "isActive": true }
 ```
 
 ---

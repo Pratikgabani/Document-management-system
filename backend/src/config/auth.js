@@ -25,15 +25,25 @@ const parseDurationMs = (expiresIn) => {
   return value * multipliers[unit];
 };
 
+const normalizeOrigin = (value) =>
+  String(value || '')
+    .trim()
+    .replace(/\/+$/, '');
+
 const getAllowedOrigins = () =>
   process.env.CLIENT_URL
-    ? process.env.CLIENT_URL.split(',').map((origin) => origin.trim()).filter(Boolean)
+    ? process.env.CLIENT_URL.split(',').map(normalizeOrigin).filter(Boolean)
     : ['http://localhost:4200'];
 
 const getAuthCookieOptions = (req) => {
   const isProd = process.env.NODE_ENV === 'production';
-  const isSecureRequest =
-    isProd || Boolean(req && (req.secure || req.headers['x-forwarded-proto'] === 'https'));
+  const forwardedProto = String(
+    (req && req.headers && req.headers['x-forwarded-proto']) || ''
+  )
+    .split(',')[0]
+    .trim()
+    .toLowerCase();
+  const isSecureRequest = isProd || Boolean(req && (req.secure || forwardedProto === 'https'));
 
   return {
     httpOnly: true,
@@ -57,6 +67,7 @@ module.exports = {
   AUTH_COOKIE_NAME,
   getJwtSecret,
   getJwtExpiresIn,
+  normalizeOrigin,
   getAllowedOrigins,
   getAuthCookieOptions,
   getClearAuthCookieOptions,
