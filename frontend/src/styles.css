@@ -49,6 +49,12 @@
 }
 
 @layer base {
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+  }
+
   html,
   body {
     font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
@@ -188,6 +194,14 @@
 
   .dms-page-enter {
     animation: dmsRouteIn 150ms ease-out both;
+  }
+
+  .dms-landing-enter {
+    animation: dmsRouteIn 320ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .dms-landing-preview-enter {
+    animation: dmsRouteIn 440ms cubic-bezier(0.16, 1, 0.3, 1) 90ms both;
   }
 }
 
