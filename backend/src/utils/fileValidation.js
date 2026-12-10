@@ -15,7 +15,15 @@ const ALLOWED_MIME_TYPES_BY_EXTENSION = {
   '.jpeg': ['image/jpeg', 'image/pjpeg'],
 };
 
-const PREVIEWABLE_EXTENSIONS = new Set(['.pdf', '.png', '.jpg', '.jpeg']);
+const PREVIEWABLE_EXTENSIONS = new Set([
+  '.pdf',
+  '.png',
+  '.jpg',
+  '.jpeg',
+  '.docx',
+  '.xlsx',
+  '.xls',
+]);
 const IMAGE_RESOURCE_EXTENSIONS = new Set(['.pdf', '.png', '.jpg', '.jpeg']);
 
 const getCloudinaryResourceType = (extWithDot) =>
@@ -102,9 +110,13 @@ const sanitizeOriginalFileName = (originalName) => {
  */
 const escapeRegex = (value) => String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-const isPreviewableFile = (originalFileName) => {
+const isPreviewableFile = (originalFileName, fileType = '') => {
   const ext = path.extname(String(originalFileName || '')).toLowerCase();
-  return PREVIEWABLE_EXTENSIONS.has(ext);
+  if (ext) {
+    return PREVIEWABLE_EXTENSIONS.has(ext);
+  }
+  const normalizedType = String(fileType || '').trim().toLowerCase();
+  return normalizedType ? PREVIEWABLE_EXTENSIONS.has(`.${normalizedType}`) : false;
 };
 
 module.exports = {

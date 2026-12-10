@@ -37,8 +37,16 @@ import {
   formatDateTime,
   getInitials,
 } from '../../utils/formatters';
+import {
+  ParsedDocxDocument,
+  ParsedWorkbook,
+  convertAndSanitizeDocx,
+  parseSpreadsheetWorkbook,
+} from '../../utils/office-preview.utils';
+import { DocxPreviewComponent } from '../docx-preview/docx-preview.component';
 import { FileTypeBadgeComponent } from '../file-type-badge/file-type-badge.component';
 import { FileTypeIconComponent } from '../file-type-icon/file-type-icon.component';
+import { SpreadsheetPreviewComponent } from '../spreadsheet-preview/spreadsheet-preview.component';
 
 @Component({
   selector: 'app-document-details-modal',
@@ -46,6 +54,8 @@ import { FileTypeIconComponent } from '../file-type-icon/file-type-icon.componen
   imports: [
     FileTypeBadgeComponent,
     FileTypeIconComponent,
+    SpreadsheetPreviewComponent,
+    DocxPreviewComponent,
     LucideX,
     LucideDownload,
     LucideExternalLink,
@@ -239,7 +249,7 @@ import { FileTypeIconComponent } from '../file-type-icon/file-type-icon.componen
                 </span>
 
                 <div class="flex items-center gap-2">
-                  @if (previewInfo()?.previewMode === 'image' && rawObjectUrl()) {
+                  @if (supportsZoomControls()) {
                     <div class="inline-flex items-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-0.5">
                       <button
                         type="button"
@@ -287,7 +297,7 @@ import { FileTypeIconComponent } from '../file-type-icon/file-type-icon.componen
                     </button>
                   }
 
-                  @if (doc.previewable && !previewLoading()) {
+                  @if ((previewInfo()?.previewable ?? doc.previewable) && !previewLoading()) {
                     <button
                       type="button"
                       (click)="reloadPreview()"
@@ -301,11 +311,17 @@ import { FileTypeIconComponent } from '../file-type-icon/file-type-icon.componen
                 </div>
               </div>
 
-              <div class="flex flex-1 items-center justify-center overflow-auto p-3.5">
+              <div
+                class="flex flex-1 overflow-auto p-3.5"
+                [class.items-stretch]="isOfficePreviewReady()"
+                [class.justify-start]="isOfficePreviewReady()"
+                [class.items-center]="!isOfficePreviewReady()"
+                [class.justify-center]="!isOfficePreviewReady()"
+              >
                 @if (previewLoading()) {
                   <div class="flex flex-col items-center gap-2.5 py-12 text-[var(--text-muted)]">
                     <span class="h-7 w-7 animate-spin rounded-full border-2 border-[var(--border-strong)] border-t-blue-600 dark:border-t-blue-400"></span>
-                    <span class="text-xs font-medium">Loading authenticated preview...</span>
+                    <span class="text-xs font-medium">{{ loadingLabel() }}</span>
                   </div>
                 } @else if (previewError()) {
                   <div class="max-w-xs py-10 text-center">
@@ -367,6 +383,21 @@ import { FileTypeIconComponent } from '../file-type-icon/file-type-icon.componen
                       Download {{ doc.fileType }} File
                     </button>
                   </div>
+                } @else if (previewInfo()?.previewMode === 'spreadsheet' && parsedWorkbook()) {
+                  <app-spreadsheet-preview
+                    class="w-full"
+                    [workbook]="parsedWorkbook()!"
+                    [zoom]="imageZoom()"
+                    [expanded]="expandedPreview()"
+                    (downloadRequested)="onDownload(doc)"
+                  />
+                } @else if (previewInfo()?.previewMode === 'docx' && parsedDocx()) {
+                  <app-docx-preview
+                    class="w-full"
+                    [documentData]="parsedDocx()!"
+                    [zoom]="imageZoom()"
+                    [expanded]="expandedPreview()"
+                  />
                 } @else if (isPdf(doc) && safePreviewUrl()) {
                   <iframe
                     [src]="safePreviewUrl()"
@@ -412,6 +443,8 @@ export class DocumentDetailsModalComponent implements OnDestroy {
   readonly previewInfo = signal<DocumentPreviewInfo | null>(null);
   readonly rawObjectUrl = signal<string | null>(null);
   readonly safePreviewUrl = signal<SafeResourceUrl | null>(null);
+  readonly parsedWorkbook = signal<ParsedWorkbook | null>(null);
+  readonly parsedDocx = signal<ParsedDocxDocument | null>(null);
   readonly imageZoom = signal(100);
   readonly expandedPreview = signal(false);
   readonly checksumCopied = signal(false);
@@ -422,6 +455,7 @@ export class DocumentDetailsModalComponent implements OnDestroy {
 
   private previewSub?: Subscription;
   private copyTimer?: ReturnType<typeof setTimeout>;
+  private previewLoadToken = 0;
 
   constructor() {
     effect(() => {
@@ -430,12 +464,7 @@ export class DocumentDetailsModalComponent implements OnDestroy {
 
       // Use untracked() so reading/resetting preview signals never creates an effect re-trigger loop
       untracked(() => {
-        this.previewSub?.unsubscribe();
-        this.revokePreviewUrl();
-        this.previewError.set(null);
-        this.previewInfo.set(null);
-        this.imageZoom.set(100);
-        this.checksumCopied.set(false);
+        this.resetPreviewState();
         this.expandedPreview.set(expand);
 
         if (doc) {
@@ -446,6 +475,7 @@ export class DocumentDetailsModalComponent implements OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.previewLoadToken++;
     this.previewSub?.unsubscribe();
     this.revokePreviewUrl();
     if (this.copyTimer) {
@@ -502,19 +532,48 @@ export class DocumentDetailsModalComponent implements OnDestroy {
     }
   }
 
+  isOfficePreviewReady(): boolean {
+    const mode = this.previewInfo()?.previewMode;
+    return (
+      (mode === 'spreadsheet' && !!this.parsedWorkbook()) ||
+      (mode === 'docx' && !!this.parsedDocx())
+    );
+  }
+
+  supportsZoomControls(): boolean {
+    const mode = this.previewInfo()?.previewMode;
+    return (
+      (mode === 'image' && !!this.rawObjectUrl()) ||
+      (mode === 'spreadsheet' && !!this.parsedWorkbook()) ||
+      (mode === 'docx' && !!this.parsedDocx() && !this.parsedDocx()!.isEmpty)
+    );
+  }
+
+  loadingLabel(): string {
+    const type = (this.document()?.fileType || '').toUpperCase();
+    if (type === 'XLSX' || type === 'XLS') {
+      return 'Parsing spreadsheet preview...';
+    }
+    if (type === 'DOCX') {
+      return 'Rendering Word document preview...';
+    }
+    return 'Loading authenticated preview...';
+  }
+
   reloadPreview(): void {
     const doc = this.document();
     if (doc) {
-      this.previewSub?.unsubscribe();
-      this.revokePreviewUrl();
-      this.previewError.set(null);
+      this.resetPreviewState();
       this.loadPreview(doc);
     }
   }
 
   closeModal(): void {
+    this.previewLoadToken++;
     this.previewSub?.unsubscribe();
     this.revokePreviewUrl();
+    this.parsedWorkbook.set(null);
+    this.parsedDocx.set(null);
     this.closed.emit();
   }
 
@@ -537,13 +596,28 @@ export class DocumentDetailsModalComponent implements OnDestroy {
     });
   }
 
+  private resetPreviewState(): void {
+    this.previewLoadToken++;
+    this.previewSub?.unsubscribe();
+    this.revokePreviewUrl();
+    this.parsedWorkbook.set(null);
+    this.parsedDocx.set(null);
+    this.previewError.set(null);
+    this.previewInfo.set(null);
+    this.imageZoom.set(100);
+    this.checksumCopied.set(false);
+  }
+
   private loadPreview(doc: DocumentItem): void {
+    const loadToken = ++this.previewLoadToken;
+    let resolvedInfo: DocumentPreviewInfo | null = null;
     this.previewLoading.set(true);
 
     this.previewSub = this.documentService
       .getPreviewInfo(doc._id)
       .pipe(
         switchMap((info) => {
+          resolvedInfo = info;
           this.previewInfo.set(info);
           if (!info.previewable || !info.previewUrl) {
             return of(null);
@@ -553,23 +627,69 @@ export class DocumentDetailsModalComponent implements OnDestroy {
       )
       .subscribe({
         next: (blob) => {
-          if (blob instanceof Blob) {
-            const typedBlob =
-              blob.type || !doc.mimeType ? blob : new Blob([blob], { type: doc.mimeType });
-            const objectUrl = URL.createObjectURL(typedBlob);
-            this.rawObjectUrl.set(objectUrl);
-            this.safePreviewUrl.set(this.sanitizer.bypassSecurityTrustResourceUrl(objectUrl));
+          if (loadToken !== this.previewLoadToken) {
+            return;
           }
-          this.previewLoading.set(false);
-        },
-        complete: () => {
+
+          if (!(blob instanceof Blob)) {
+            this.previewLoading.set(false);
+            return;
+          }
+
+          const mode = resolvedInfo?.previewMode;
+          if (mode === 'spreadsheet' || mode === 'docx') {
+            void this.parseOfficePreviewBlob(mode, blob, loadToken, doc.fileType);
+            return;
+          }
+
+          const typedBlob =
+            blob.type || !doc.mimeType ? blob : new Blob([blob], { type: doc.mimeType });
+          const objectUrl = URL.createObjectURL(typedBlob);
+          this.rawObjectUrl.set(objectUrl);
+          this.safePreviewUrl.set(this.sanitizer.bypassSecurityTrustResourceUrl(objectUrl));
           this.previewLoading.set(false);
         },
         error: (err) => {
+          if (loadToken !== this.previewLoadToken) {
+            return;
+          }
           this.previewLoading.set(false);
           this.previewError.set(extractApiErrorMessage(err, 'Unable to load preview'));
         },
       });
+  }
+
+  private async parseOfficePreviewBlob(
+    mode: 'spreadsheet' | 'docx',
+    blob: Blob,
+    loadToken: number,
+    fileType?: string
+  ): Promise<void> {
+    try {
+      const buffer = await blob.arrayBuffer();
+      if (loadToken !== this.previewLoadToken) return;
+
+      if (mode === 'spreadsheet') {
+        const workbook = await parseSpreadsheetWorkbook(buffer, fileType);
+        if (loadToken !== this.previewLoadToken) return;
+        this.parsedWorkbook.set(workbook);
+      } else {
+        const parsedDoc = await convertAndSanitizeDocx(buffer);
+        if (loadToken !== this.previewLoadToken) return;
+        this.parsedDocx.set(parsedDoc);
+      }
+    } catch (err: unknown) {
+      if (loadToken !== this.previewLoadToken) return;
+      const fallback =
+        mode === 'spreadsheet'
+          ? 'Unable to parse spreadsheet preview.'
+          : 'Unable to render Word document preview.';
+      this.previewError.set(err instanceof Error && err.message ? err.message : fallback);
+    } finally {
+      if (loadToken === this.previewLoadToken) {
+        this.previewLoading.set(false);
+      }
+    }
   }
 
   private revokePreviewUrl(): void {

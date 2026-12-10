@@ -18,7 +18,7 @@ A full-stack Document Management System built with **Angular 21**, **Node.js / E
   - Streaming **SHA-256** checksum verification prevents duplicate file uploads (`409 Conflict`).
   - Stored in Cloudinary (`type: 'authenticated'`) using file-type-aware resource selection (`resource_type: 'image'` for PDF/PNG/JPG/JPEG with automatic `'raw'` fallback for encrypted/unparseable PDFs; `resource_type: 'raw'` for DOC/DOCX/XLS/XLSX).
   - Atomic failure safety: rolls back Cloudinary uploads on MongoDB save errors, blocks MongoDB record deletion if Cloudinary deletion fails, and removes temporary Multer upload files on all paths.
-  - **Inline Preview & Secure Download**: Streams authenticated assets through the backend so Cloudinary secrets and storage URLs never reach the browser. Supports inline modal preview for PDFs and images (via short-lived, document-bound signed tokens) and displays a clear fallback + download option for Office files (`DOC`, `DOCX`, `XLS`, `XLSX`).
+  - **Inline Preview & Secure Download**: Streams authenticated assets through the backend so Cloudinary secrets and storage URLs never reach the browser. Supports inline modal preview for PDFs, images, multi-worksheet Excel spreadsheets (`.xlsx` / `.xls` parsed client-side with SheetJS `xlsx`), and Word `.docx` files (converted client-side via `mammoth` and sanitized with `DOMPurify`), while providing a clear fallback + download option for legacy `.doc` files.
 
 - **Dashboard, Categories, Users & Audit Logs**
   - **Dashboard**: Real-time MongoDB aggregations for total documents, uploads this month, total categories, total storage used, category distribution, recent documents, plus an Admin-only **Recent Activity** feed.
@@ -37,7 +37,7 @@ A full-stack Document Management System built with **Angular 21**, **Node.js / E
 
 | Layer | Technologies |
 |---|---|
-| **Frontend** | Angular 21 (`@angular/core` ^21.2.0), TypeScript (~5.9.2), Angular Router, Reactive Forms, HttpClient, RxJS (~7.8.0), Tailwind CSS (^4.1.12), Lucide Icons (`@lucide/angular` ^1.89.0), Vitest (^4.0.8) |
+| **Frontend** | Angular 21 (`@angular/core` ^21.2.0), TypeScript (~5.9.2), Angular Router, Reactive Forms, HttpClient, RxJS (~7.8.0), Tailwind CSS (^4.1.12), Lucide Icons (`@lucide/angular` ^1.89.0), SheetJS (`xlsx` ^0.18.5), `mammoth` (^1.13.1), `dompurify` (^3.5.1), Vitest (^4.0.8) |
 | **Backend** | Node.js (>=20), Express (^5.3.0), Mongoose (^9.13.3), Multer (^2.5.0), Cloudinary Node SDK (^2.11.0), `bcryptjs` (^3.0.3), `jsonwebtoken` (^9.0.3), `cookie-parser` (^1.4.7), `cors` (^2.8.6), `express-rate-limit` (^8.7.5), `dotenv` (^18.0.10) |
 | **Database & Storage** | MongoDB Atlas (M0 free cluster), Cloudinary (authenticated asset storage) |
 

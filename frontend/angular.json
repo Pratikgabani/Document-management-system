@@ -27,6 +27,16 @@
             ],
             "styles": [
               "src/styles.css"
+            ],
+            "allowedCommonJsDependencies": [
+              "mammoth",
+              "jszip",
+              "lop",
+              "base64-js",
+              "dingbat-to-unicode",
+              "xmlbuilder",
+              "@xmldom/xmldom",
+              "@xmldom/xmldom/lib/dom"
             ]
           },
           "configurations": {

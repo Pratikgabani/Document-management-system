@@ -50,7 +50,7 @@ const toDocumentDTO = (doc) => {
     createdAt: obj.createdAt,
     updatedAt: obj.updatedAt,
     checksum: obj.checksum,
-    previewable: isPreviewableFile(obj.originalFileName),
+    previewable: isPreviewableFile(obj.originalFileName, obj.fileType),
   };
 };
 
@@ -270,7 +270,7 @@ const getDocumentFileStream = async (id, { inline = false } = {}) => {
     throw new ApiError(404, 'Document not found');
   }
 
-  if (inline && !isPreviewableFile(doc.originalFileName)) {
+  if (inline && !isPreviewableFile(doc.originalFileName, doc.fileType)) {
     throw new ApiError(
       400,
       `Inline preview is not supported for ${doc.fileType} files. Please download the document instead.`
@@ -355,6 +355,14 @@ const deleteDocument = async (id, user) => {
   return result;
 };
 
+const resolvePreviewMode = (extUpper, previewable) => {
+  if (!previewable) return 'unsupported';
+  if (extUpper === 'PDF') return 'pdf';
+  if (extUpper === 'DOCX') return 'docx';
+  if (extUpper === 'XLSX' || extUpper === 'XLS') return 'spreadsheet';
+  return 'image';
+};
+
 /**
  * Generates short-lived, document-bound preview metadata and a signed preview URL
  * without exposing Cloudinary secrets or raw asset URLs.
@@ -374,9 +382,9 @@ const getDocumentPreviewMetadata = async (id, user, baseApiUrl) => {
     throw new ApiError(404, 'Document not found');
   }
 
-  const previewable = isPreviewableFile(doc.originalFileName);
+  const previewable = isPreviewableFile(doc.originalFileName, doc.fileType);
   const extUpper = (doc.fileType || '').toUpperCase();
-  const previewMode = !previewable ? 'unsupported' : extUpper === 'PDF' ? 'pdf' : 'image';
+  const previewMode = resolvePreviewMode(extUpper, previewable);
 
   if (!previewable) {
     return {

@@ -13,7 +13,7 @@ export interface DocumentPreviewInfo {
   mimeType: string;
   fileSize: number;
   previewable: boolean;
-  previewMode: 'pdf' | 'image' | 'unsupported';
+  previewMode: 'pdf' | 'image' | 'spreadsheet' | 'docx' | 'unsupported';
   previewUrl: string | null;
   expiresAt: string | null;
   message?: string;
